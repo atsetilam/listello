@@ -148,6 +148,10 @@ pub struct GeneralConfig {
     /// amendment). On unless turned off. Only the agent reads it; the renderer has no network.
     #[serde(default = "yes")]
     pub check_updates: bool,
+    /// Move the picture by a pixel a minute, against burn-in. Off unless turned on. The
+    /// renderer does it; the layout never knows.
+    #[serde(default)]
+    pub pixel_shift: bool,
 }
 
 fn yes() -> bool {
@@ -160,6 +164,7 @@ impl Default for GeneralConfig {
             language: Language::default(),
             tray: false,
             check_updates: true,
+            pixel_shift: false,
         }
     }
 }
@@ -869,6 +874,13 @@ mod tests {
                 .tray
         );
         reject(format!("[general]\ntray = \"yes\"\n{dock}"));
+        assert!(!parse_ok(dock).general.pixel_shift);
+        assert!(
+            parse_ok(format!("[general]\npixel_shift = true\n{dock}"))
+                .general
+                .pixel_shift
+        );
+        reject(format!("[general]\npixel_shift = 8\n{dock}"));
     }
 
     #[test]

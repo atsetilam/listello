@@ -195,11 +195,19 @@ impl Damage {
 pub struct Frame {
     pub commands: Vec<DrawCmd>,
     pub damage: Damage,
+    /// Where the finished picture sits on the surface: this many pixels right and down. Whole
+    /// pixels, so nothing gets blurred. What it uncovers shows the frame's `Clear`. A frame with
+    /// a new offset must be a full one, since every pixel has moved.
+    pub offset: (i32, i32),
 }
 
 impl Frame {
     pub fn new(commands: Vec<DrawCmd>, damage: Damage) -> Frame {
-        Frame { commands, damage }
+        Frame {
+            commands,
+            damage,
+            offset: (0, 0),
+        }
     }
 
     /// A frame that repaints everything.
@@ -207,6 +215,12 @@ impl Frame {
         Frame {
             commands,
             damage: Damage::Full,
+            offset: (0, 0),
         }
+    }
+
+    /// The same frame, moved on the surface.
+    pub fn with_offset(self, offset: (i32, i32)) -> Frame {
+        Frame { offset, ..self }
     }
 }

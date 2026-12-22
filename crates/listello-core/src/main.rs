@@ -10,17 +10,18 @@
 // What's left of tiny-dfr here is the outer crash-bitmap wrapper, uinput setup, and the
 // privilege drop — the parts that were never about a fixed row of buttons to begin with.
 //
-// `config.rs`'s header lists what this dropped and why: icons, battery, the Fn layer,
-// pixel-shift and adaptive-brightness *configurability* (brightness adaptation itself is kept,
-// just no longer settable from the widget config file). None of that is a decision reversed —
-// D8/D3/D10 all still hold — it is a milestone's worth of feature surface `UiConfig` does not
-// describe yet, recorded here rather than quietly ported around.
+// `config.rs`'s header lists what this dropped and why: icons, battery, the Fn layer and
+// adaptive-brightness *configurability* (brightness adaptation itself is kept, just no longer
+// settable from the widget config file). Pixel shift is back as new code, in `pixel_shift.rs`.
+// None of that is a decision reversed — D8/D3/D10 all still hold — it is a milestone's worth of
+// feature surface `UiConfig` does not describe yet, recorded here rather than quietly ported
+// around.
 
 use chrono::{Local, Timelike};
 use input_linux::{uinput::UInputHandle, EventKind, Key, SynchronizeKind};
 use input_linux_sys::{input_event, input_id, timeval, uinput_setup};
 use libc::c_char;
-use listello_protocol::{AgentToCore, AppId, CoreToAgent, Event, Limitation};
+use listello_protocol::{AgentToCore, AppId, CoreToAgent, Event, InputEvent, Limitation};
 use nix::sys::signal::{SigSet, Signal};
 use privdrop::PrivDrop;
 use serde::de::value::{Error as DeError, StrDeserializer};
@@ -41,6 +42,7 @@ mod config;
 mod event_loop;
 mod fonts;
 mod panel_mode;
+mod pixel_shift;
 
 use agent_socket::AgentSocket;
 use backlight::BacklightManager;
@@ -439,6 +441,8 @@ fn real_main(surface: &mut dyn Surface) {
     // away and leaves the panel to them. Elsewhere there is no such fallback: it stays.
     let leaves_when_alone = panel_mode::is_t2();
     let mut alone_since = Some(Instant::now());
+    // Where the picture on the panel is right now, which is what a finger aims at.
+    let mut shown_offset = (0, 0);
 
     loop {
         let ms_left = ((60 - Local::now().second()) * 1000) as i32;
@@ -470,6 +474,12 @@ fn real_main(surface: &mut dyn Surface) {
                     needs_redraw = true;
                 }
                 Event::Input(input) => {
+                    let input = match input {
+                        InputEvent::Touch(touch) => {
+                            InputEvent::Touch(pixel_shift::to_layout(touch, shown_offset, panel))
+                        }
+                        other => other,
+                    };
                     for action in shell.handle_input(input, panel) {
                         execute(&mut uinput, &mut event_pump, action);
                     }
@@ -574,12 +584,19 @@ fn real_main(surface: &mut dyn Surface) {
         }
 
         if needs_redraw {
-            shell.set_now(Local::now().fixed_offset());
+            let now = Local::now();
+            shell.set_now(now.fixed_offset());
+            let offset = if ui_config.general.pixel_shift {
+                pixel_shift::offset(now.timestamp().div_euclid(60))
+            } else {
+                (0, 0)
+            };
             // A failed present is not fatal. The panel can go away under us — suspend/resume
             // and appletbdrm rebinds are both expected conditions (RESEARCH §1) — and taking
             // the daemon down over one dropped frame is worse than skipping it.
-            if let Err(e) = surface.present(&shell.frame(panel)) {
-                eprintln!("listello: failed to present frame: {e:#}");
+            match surface.present(&shell.frame(panel).with_offset(offset)) {
+                Ok(()) => shown_offset = offset,
+                Err(e) => eprintln!("listello: failed to present frame: {e:#}"),
             }
             needs_redraw = false;
         }

@@ -93,6 +93,21 @@ Kirigami.FormLayout {
         QQC2.Label { text: general.t("pixels") }
     }
 
+    QQC2.CheckBox {
+        Kirigami.FormData.label: general.t("pixel_shift")
+        text: general.t("pixel_shift_on")
+        checked: (general.rev, settings.sectionBool("general", "pixel_shift"))
+        onToggled: settings.setSectionBool("general", "pixel_shift", checked)
+    }
+    QQC2.Label {
+        text: general.t("pixel_shift_hint")
+        color: Kirigami.Theme.disabledTextColor
+        font: Kirigami.Theme.smallFont
+        // Explanations wrap at a readable width instead of running past the window's edge.
+        wrapMode: Text.WordWrap
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+    }
+
     Kirigami.Separator { Kirigami.FormData.isSection: true }
 
     // Acts at once, like Reload and Stop: it is not in the file, it is systemd's.

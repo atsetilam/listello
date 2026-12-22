@@ -100,10 +100,12 @@ impl Canvas {
     /// The command list is executed in full and clipped to the damage; see [`Frame`]. An empty
     /// return means nothing was touched and the backend can skip presenting entirely.
     pub fn paint(&mut self, frame: &Frame) -> Result<Vec<DeviceRect>> {
+        let (dx, dy) = (f64::from(frame.offset.0), f64::from(frame.offset.1));
         let logical_damage: Vec<Rect> = match &frame.damage {
             Damage::Full => vec![self.logical.to_rect()],
             Damage::Regions(rects) => rects
                 .iter()
+                .map(|r| Rect::new(r.x + dx, r.y + dy, r.width, r.height))
                 .map(|r| r.snap_out().clamp_to(&self.logical.to_rect()))
                 .filter(|r| !r.is_empty())
                 .collect(),
@@ -119,6 +121,7 @@ impl Canvas {
                 c.rectangle(r.x, r.y, r.width, r.height);
             }
             c.clip();
+            c.translate(dx, dy);
             rasterize(&c, &frame.commands)?;
         }
         self.image.flush();
@@ -225,6 +228,53 @@ mod tests {
             Damage::Regions(Vec::new()),
         );
         assert!(c.paint(&frame).unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_offset_moves_the_picture_and_clears_what_it_uncovers() {
+        for rotation in [Rotation::None, Rotation::Cw90] {
+            let buffer = match rotation {
+                Rotation::None => Size::new(8, 4),
+                Rotation::Cw90 => Size::new(4, 8),
+            };
+            let mut c = Canvas::new(Size::new(8, 4), buffer, rotation).unwrap();
+            let picture = Frame::full(vec![
+                DrawCmd::Clear(Color::BLACK),
+                DrawCmd::Rect {
+                    rect: Rect::new(0.0, 0.0, 2.0, 2.0),
+                    color: Color::WHITE,
+                },
+            ]);
+            c.paint(&picture).unwrap();
+            c.paint(&picture.with_offset((3, 1))).unwrap();
+            let stride = c.image().stride() as usize;
+            let data = c.data().unwrap();
+            for y in 0..4usize {
+                for x in 0..8usize {
+                    let (bx, by) = match rotation {
+                        Rotation::None => (x, y),
+                        Rotation::Cw90 => (3 - y, x),
+                    };
+                    let o = by * stride + bx * 4;
+                    let px = u32::from_ne_bytes([data[o], data[o + 1], data[o + 2], data[o + 3]]);
+                    let inside = (3..5).contains(&x) && (1..3).contains(&y);
+                    let want = if inside { 0xFFFF_FFFF } else { 0xFF00_0000 };
+                    assert_eq!(px, want, "{rotation:?} at ({x}, {y})");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn damage_moves_with_the_picture() {
+        let mut c = canvas_cw90();
+        let frame = Frame::new(
+            vec![DrawCmd::Clear(Color::WHITE)],
+            Damage::Regions(vec![Rect::new(100.0, 10.0, 20.0, 30.0)]),
+        );
+        let d = c.paint(&frame.with_offset((8, -1))).unwrap();
+        assert_eq!((d[0].y1, d[0].y2), (108, 128));
+        assert_eq!((d[0].x1, d[0].x2), (60 - 39, 60 - 9));
     }
 
     #[test]

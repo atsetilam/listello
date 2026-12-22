@@ -130,6 +130,13 @@ at least 2170 pixels. It checks each layer separately for an existing plain Esc 
 The renderer gets the width from DRM. The 2008-pixel MacBookPro16,1 strip is unchanged.
 Automatic Esc has not been tried on a real 13- or 15-inch model.
 
+*Pixel shift, 2026-12-22.* The panel is an OLED and a Dock keeps the same bright shapes in place
+all day, so the renderer can move the whole finished picture by whole pixels: one step a minute, up to
+8 to each side and 1 up or down, on the redraw the minute already causes. It is off
+by default: `[general] pixel_shift`, a checkbox in General. Touches are corrected by the same offset. Buttons at the very ends of the strip can lose up
+to 8 pixels at times. tiny-dfr's version, also off by default, was dropped with its config. How much the
+panel really suffers is not known: no measurement was found.
+
 ## D6. Fn row behaviour
 
 Widgets are shown normally. **Holding Fn temporarily swaps in F1–F12**, exactly as both Pock

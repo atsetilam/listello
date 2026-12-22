@@ -33,9 +33,12 @@ layer are checked separately. Automatic Esc has not been tried on a real 13- or 
 
 ### Not carried over yet
 
-`ShowButtonOutlines`, `EnablePixelShift`, `FontTemplate` and `DoublePressSwitchLayers`
-have no equivalent today. The Touch Bar keeps working without
-them; they are on the list.
+`ShowButtonOutlines`, `FontTemplate` and `DoublePressSwitchLayers` have no equivalent today. The
+Touch Bar keeps working without them.
+
+`EnablePixelShift` is now `pixel_shift = true` under `[general]`, or "Burn-in protection" in the
+settings window. It is off by default, as in tiny-dfr. The picture moves by a pixel a minute, up to 8
+to each side.
 
 ## Things that behave differently
 

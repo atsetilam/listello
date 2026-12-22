@@ -159,6 +159,13 @@ const STRINGS: &[(&str, &str, &str)] = &[
     ("seconds", "seconds", "secondi"),
     ("gap", "Space between widgets:", "Spazio tra i widget:"),
     ("pixels", "pixels", "pixel"),
+    ("pixel_shift", "Burn-in protection:", "Protezione dal burn-in:"),
+    ("pixel_shift_on", "Move the picture slightly", "Sposta leggermente l'immagine"),
+    (
+        "pixel_shift_hint",
+        "The strip moves by one pixel a minute, up to 8 to each side, so the same pixels are not always lit. Buttons at the very ends may be cut by a few pixels.",
+        "La striscia si sposta di un pixel al minuto, fino a 8 per lato, così non restano accesi sempre gli stessi pixel. I pulsanti alle estremità possono risultare tagliati di qualche pixel.",
+    ),
     ("tray", "System tray:", "Vassoio di sistema:"),
     ("tray_show", "Show the listello icon", "Mostra l'icona di listello"),
     ("updates", "Updates:", "Aggiornamenti:"),
