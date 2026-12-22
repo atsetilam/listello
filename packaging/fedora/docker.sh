@@ -19,7 +19,7 @@ docker run --rm \
   -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
   fedora:latest sh -c '
     set -eu
-    dnf install -y -q rpm-build make gcc-c++ cargo rust clang clang-devel lld pkgconf-pkg-config \
+    dnf install -y -q rpm-build make gcc-c++ cargo rust clang clang-devel pkgconf-pkg-config \
       qt6-qtbase-devel qt6-qtdeclarative-devel cairo-devel dbus-devel fontconfig-devel \
       freetype-devel libinput-devel pipewire-devel librsvg2-devel systemd-devel \
       systemd-rpm-macros

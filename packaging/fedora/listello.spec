@@ -14,9 +14,6 @@ BuildRequires:  cargo
 BuildRequires:  rust
 BuildRequires:  clang
 BuildRequires:  clang-devel
-# Fedora's default linker (GNU ld) fails on the Qt link step; lld does not. Apple Silicon
-# needs it anyway.
-BuildRequires:  lld
 BuildRequires:  pkgconf-pkg-config
 BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtdeclarative-devel

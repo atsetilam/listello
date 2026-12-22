@@ -67,7 +67,7 @@ Fedora releases with Qt 6.8 or newer should work, but have not been tried.
 ```sh
 git clone https://github.com/atsetilam/listello
 cd listello
-sudo dnf install rpm-build make gcc-c++ cargo rust clang clang-devel lld \
+sudo dnf install rpm-build make gcc-c++ cargo rust clang clang-devel \
   pkgconf-pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel cairo-devel dbus-devel \
   fontconfig-devel freetype-devel libinput-devel pipewire-devel librsvg2-devel \
   systemd-devel systemd-rpm-macros
@@ -75,10 +75,9 @@ BUILDDIR=$HOME/listello-build PKGDEST=$HOME/listello-rpm packaging/fedora/build.
 sudo dnf install $HOME/listello-rpm/listello-*.rpm
 ```
 
-Fedora's own `cargo` is new enough (the build needs Rust 1.92 or newer), and `lld` is
-needed to link the settings window. The build downloads the crates it needs, so it wants the
-network. The package replaces `tiny-dfr` and pulls in the Qt and Kirigami modules the
-settings window uses.
+Fedora's own `cargo` is new enough (the build needs Rust 1.92 or newer). The build downloads
+the crates it needs, so it wants the network. The package replaces `tiny-dfr` and pulls in
+the Qt and Kirigami modules the settings window uses.
 
 On a machine that is not Fedora, `packaging/fedora/docker.sh` does the same inside a Fedora
 container (it needs Docker, and takes the same `BUILDDIR` and `PKGDEST`).
@@ -87,8 +86,7 @@ container (it needs Docker, and takes the same `BUILDDIR` and `PKGDEST`).
 
 You need Rust (1.92 or newer), a C++ compiler, clang, `pkg-config`, and the development files
 for Qt 6 (Base and Declarative), cairo, D-Bus, fontconfig, freetype, libinput, PipeWire,
-librsvg and libudev. On Apple Silicon (aarch64) you also need `lld`: the build links with it
-there. At run time the settings window needs the Kirigami and
+librsvg and libudev. At run time the settings window needs the Kirigami and
 `qqc2-desktop-style` QML modules and the Inter font.
 
 ```sh
