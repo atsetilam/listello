@@ -37,7 +37,7 @@
         in {
           default = pkgs.rustPlatform.buildRustPackage {
             pname = "listello";
-            version = "0.1.2";
+            version = "0.1.3";
             src = ./.;
             cargoLock = { lockFile = ./Cargo.lock; };
             cargoBuildFlags = [ "-p" "listello-core" "-p" "listello-agent" "-p" "listello-settings" ];

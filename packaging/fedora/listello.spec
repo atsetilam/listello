@@ -1,5 +1,5 @@
 Name:           listello
-Version:        0.1.2
+Version:        0.1.3
 Release:        1%{?dist}
 Summary:        Widgets and a Dock for the MacBook Pro Touch Bar
 License:        MIT AND Apache-2.0
@@ -107,6 +107,14 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/udev/rules.d/99-touchbar-seat.rules
 
 %changelog
+* Tue Dec 22 2026 Giulio Malitesta <atsetilam@gmail.com> - 0.1.3-1
+- Start with a complete layout: Dock, folders, controls, battery and clock,
+  with F1-F12 under Fn. Saved layouts do not change.
+- Ship the old default, a row of function keys, as
+  config.example-function-keys.toml. It replaces config.example-dock.toml.
+- Add optional burn-in protection, which moves the picture by a pixel a
+  minute. Off by default.
+
 * Tue Dec 22 2026 Giulio Malitesta <atsetilam@gmail.com> - 0.1.2-1
 - Restore startup with systemd 262.3 or newer by allowing listello to
   set the Touch Bar brightness.

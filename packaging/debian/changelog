@@ -1,3 +1,14 @@
+listello (0.1.3) unstable; urgency=medium
+
+  * Start with a complete layout: Dock, folders, controls, battery and clock,
+    with F1-F12 under Fn. Saved layouts do not change.
+  * Ship the old default, a row of function keys, as
+    config.example-function-keys.toml. It replaces config.example-dock.toml.
+  * Add optional burn-in protection, which moves the picture by a pixel a
+    minute. Off by default.
+
+ -- Giulio Malitesta <atsetilam@gmail.com>  Tue, 22 Dec 2026 22:30:00 +0100
+
 listello (0.1.2) unstable; urgency=medium
 
   * Restore startup with systemd 262.3 or newer by allowing listello to
