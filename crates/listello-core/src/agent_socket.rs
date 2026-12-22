@@ -60,6 +60,7 @@ struct Current {
     link: CoreLink,
     since: Instant,
     announced: bool,
+    write_error: Option<LinkError>,
 }
 
 impl AgentSocket {
@@ -96,10 +97,13 @@ impl AgentSocket {
         self.current.as_ref().is_some_and(|c| c.link.wants_write())
     }
 
-    /// How long until an unconfirmed connection must be dropped, so the caller can wake for it.
+    /// Wake immediately to finish a failed send, or in time to enforce the Hello deadline.
     pub fn next_deadline(&self) -> Option<Duration> {
-        let c = self.current.as_ref().filter(|c| !c.announced)?;
-        Some(HELLO_DEADLINE.saturating_sub(c.since.elapsed()))
+        let c = self.current.as_ref()?;
+        if c.write_error.is_some() {
+            return Some(Duration::ZERO);
+        }
+        (!c.announced).then(|| HELLO_DEADLINE.saturating_sub(c.since.elapsed()))
     }
 
     /// Queue an action for the agent. Silently dropped when no agent is connected: the renderer
@@ -108,9 +112,9 @@ impl AgentSocket {
         let Some(c) = self.current.as_mut().filter(|c| c.announced) else {
             return;
         };
-        if let Err(e) = c.link.send(msg) {
-            eprintln!("listello: dropping the agent: {e}");
-            self.current = None;
+        if c.write_error.is_none() {
+            // Only poll drops the connection, so the renderer always hears Disconnected.
+            c.write_error = c.link.send(msg).err();
         }
     }
 
@@ -119,22 +123,19 @@ impl AgentSocket {
         let mut events = Vec::new();
 
         if let Some(c) = self.current.as_mut() {
-            let mut failure = None;
-            if let Err(e) = c.link.flush() {
-                failure = Some(e);
-            }
-            if failure.is_none() {
-                match c.link.receive() {
-                    Ok(messages) => {
-                        if c.link.is_greeted() && !c.announced {
-                            c.announced = true;
-                            events.push(SocketEvent::Connected);
-                        }
-                        events.extend(messages.into_iter().map(SocketEvent::Message));
+            // Stop sends Quit and closes immediately. Even our first Hello can fail
+            // to write if the agent stopped while the panel was starting.
+            let failure = match c.link.receive() {
+                Ok(messages) => {
+                    if c.link.is_greeted() && !c.announced {
+                        c.announced = true;
+                        events.push(SocketEvent::Connected);
                     }
-                    Err(e) => failure = Some(e),
+                    events.extend(messages.into_iter().map(SocketEvent::Message));
+                    c.write_error.take().or_else(|| c.link.flush().err())
                 }
-            }
+                Err(e) => Some(e),
+            };
             if failure.is_none() && !c.announced && c.since.elapsed() >= HELLO_DEADLINE {
                 eprintln!("listello: a connection sent no Hello in time, closing it");
                 self.current = None;
@@ -174,10 +175,7 @@ impl AgentSocket {
             }
             match CoreLink::new(stream) {
                 Ok(mut link) => {
-                    // Our Hello goes out now; the peer's arrives on a later wake.
-                    if link.flush().is_err() {
-                        continue;
-                    }
+                    let write_error = link.flush().err();
                     let id = self.next_id;
                     self.next_id += 1;
                     self.current = Some(Current {
@@ -185,6 +183,7 @@ impl AgentSocket {
                         link,
                         since: Instant::now(),
                         announced: false,
+                        write_error,
                     });
                 }
                 Err(e) => eprintln!("listello: could not set up a connection: {e}"),
@@ -284,6 +283,44 @@ mod tests {
         drop(agent);
         assert_eq!(socket.poll(), vec![SocketEvent::Disconnected]);
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn stop_while_the_panel_is_starting_reaches_the_renderer() {
+        let dir = temp_dir("socket-early-stop");
+        let (mut socket, path) = socket_in(&dir);
+        let mut agent = AgentLink::new(UnixStream::connect(&path).unwrap()).unwrap();
+        agent.send(&AgentToCore::Quit).unwrap();
+        drop(agent);
+
+        socket.poll();
+        assert!(socket
+            .poll()
+            .contains(&SocketEvent::Message(AgentToCore::Quit)));
+    }
+
+    #[test]
+    fn a_failed_send_during_stop_loses_neither_quit_nor_the_disconnect() {
+        let dir = temp_dir("socket-stop");
+        let (mut socket, path) = socket_in(&dir);
+        let mut agent = AgentLink::new(UnixStream::connect(&path).unwrap()).unwrap();
+        agent.flush().unwrap();
+        socket.poll();
+        assert_eq!(socket.poll(), [SocketEvent::Connected]);
+        agent.receive().unwrap();
+        agent.send(&AgentToCore::Quit).unwrap();
+        drop(agent);
+
+        socket.send(&CoreToAgent::ActivateWindow(listello_protocol::WindowId(1)));
+        assert_eq!(socket.next_deadline(), Some(Duration::ZERO));
+        assert_eq!(
+            socket.poll(),
+            [
+                SocketEvent::Message(AgentToCore::Quit),
+                SocketEvent::Disconnected,
+            ]
+        );
+        assert!(socket.poll().is_empty());
     }
 
     #[test]

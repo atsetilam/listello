@@ -21,7 +21,7 @@ Install steps are in [INSTALL.md](INSTALL.md).
 | Now Playing | Not in 1.0. |
 | Weather, third-party `.pock` widgets | Not in 1.0. There is no plugin system; every widget is part of listello. |
 | Window previews on the Dock | Optional, off unless turned on: `[strip] window_previews = "snapshots"` or `"live"`. On KDE Plasma the installed agent may capture windows without a prompt. `preview_style` picks how the picture sits in a window's entry: `"fill"` (a band through the middle of the window behind its title, the default), `"whole"` (the whole window, small, beside the title) or `"stretch"` (the whole window squeezed behind the title). Pictures are taken when the row opens, every 1.5 s for 10 s, then every 5 s, and not at all after a minute. With `"live"` each window is a video stream instead, at most ten pictures a second and only when the window changes, for as long as the row is open; a window that cannot be streamed gets the pictures above. Nothing is captured while the row is closed. Other desktops show titles only. |
-| Holding Fn | Same: the whole strip is replaced by F1–F12 while Fn is held. |
+| Holding Fn | The Dock example shows F1–F12 while Fn is held. The packaged default shows F1–F12 first and media keys under Fn. |
 
 ## Where Pock keeps its settings, and where listello does
 

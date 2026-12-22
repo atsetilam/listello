@@ -263,8 +263,8 @@ not start it) means the renderer is not running and the T2 draws its own keys. T
 `/usr/share`) is now what a user running listello sees until they have a layout of their own.
 
 *Measured on a MacBookPro16,1 (T2), 2026-10-22:* with the renderer and agent stopped and the
-panel left in USB configuration 2 (what tiny-dfr's udev rule, retained in
-`99-touchbar-listello.rules`, selects so that `appletbdrm` gets the panel), the Touch Bar is
+panel left in USB configuration 2 (what tiny-dfr's udev rule selects so that
+`appletbdrm` gets the panel), the Touch Bar is
 **black**, also with `appletbdrm` unloaded, also with Fn held. Writing `1` to the panel's
 `bConfigurationValue` (USB `05ac:8302`, at `/sys/bus/usb/devices/7-6` on that machine) brings the
 T2's own keys back within two seconds, `hid-appletb-kbd` binds, and Fn shows F1–F12. So
@@ -287,6 +287,12 @@ configuration 1 after it ends (except on a reload, which exits 75 and restarts a
 no agent connected for 8 seconds the renderer exits. A machine with no `05ac:8302` (Apple
 Silicon) keeps the old behaviour: udev starts it and it stays up. `BindsTo` on the display device
 is gone, since that device only exists after configuration 2.
+
+*Recorded 2026-12-22.* On a quick T2 restart, `appletbdrm` can time out probing the
+display even when the input devices appear. If the DRM card stays absent for two seconds,
+the start helper briefly restores configuration 1 before selecting 2 again. It allows
+15 seconds for the devices to appear. If the panel is still incomplete, startup fails
+so systemd can restore the firmware keys and retry.
 
 ## D9. Repository and release
 

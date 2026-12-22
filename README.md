@@ -2,7 +2,7 @@
 
 **The Touch Bar, made useful again — on Linux.** A widget manager for the MacBook Pro Touch
 Bar: a Dock with your apps and windows, folders, a control centre, Wi-Fi, battery and a clock,
-all in the strip above your keyboard. Hold Fn and you get F1–F12, as you always did. Built on
+all in the strip above your keyboard. In this layout, hold Fn for F1–F12. Built on
 tiny-dfr and inspired by Pock.
 
 ![The listello strip: the Dock, folders, control centre, Wi-Fi, battery and clock](docs/strip.png)
@@ -52,14 +52,16 @@ author](https://www.paypal.com/paypalme/pigigaldi).**
   previews on KDE), launch with a bounce, pin and unpin from the Touch Bar itself.
 - **Folders** (Screenshots, Downloads, Trash showing full or empty), a **control centre**
   (lock, brightness, volume), **Wi-Fi**, **battery**, **clock**.
-- **Fn** swaps in F1–F12. With listello stopped, the Touch Bar goes back to the Mac's own keys.
+- **Fn** switches layers. The packaged layout shows F1–F12 first and media keys under Fn.
+  The Dock example puts F1–F12 under Fn. On T2 Macs, stopping listello restores the Mac's own keys.
 - A **settings window** with a live picture of the strip, per-user layouts, English and
   Italian, an optional tray icon, and start at login if you want it.
 
 Tested on **Arch Linux, KDE Plasma 6 (Wayland), MacBookPro16,1 (T2)**. Other T2 Macs should
-work, as they share tiny-dfr's panel code. Apple Silicon under Asahi Linux builds, but nobody
-has tried it on a real machine yet — reports are very welcome. The Dock needs KDE Plasma for
-now; on other desktops the Dock stays empty, and everything else should work.
+work, as they share tiny-dfr's panel code. The ARM64 build targets Apple Silicon under
+Asahi Linux and has yet to be tried on a real machine — reports are very welcome. The Dock
+needs KDE Plasma for now. On other desktops the Dock stays empty, and everything else
+should work.
 
 On Touch Bars **2170 pixels wide or wider**, listello adds **Esc** at the left of both the
 normal strip and the Fn layer. If a layer already has a button with `keys = ["Esc"]`, it

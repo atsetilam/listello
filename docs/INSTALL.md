@@ -3,8 +3,8 @@
 listello is built and tested on **Arch Linux with KDE Plasma (Wayland)** on a MacBookPro16,1
 (T2), using the [t2linux](https://wiki.t2linux.org/) kernel. That is the only combination
 checked on real hardware. Other T2 Macs share the same panel code as
-[tiny-dfr](https://github.com/AsahiLinux/tiny-dfr) and should work. Apple Silicon under Asahi
-Linux builds, but nobody has tried it on a real machine yet.
+[tiny-dfr](https://github.com/AsahiLinux/tiny-dfr) and should work. The ARM64 build targets
+Apple Silicon under Asahi Linux and has yet to be tried on a real machine.
 
 Coming from tiny-dfr? Read [FROM-TINY-DFR.md](FROM-TINY-DFR.md). Coming from Pock on macOS?
 Read [FROM-POCK.md](FROM-POCK.md).
@@ -19,8 +19,9 @@ Read [FROM-POCK.md](FROM-POCK.md).
 
 ## Install
 
-Installing listello **turns nothing on**, for anybody. Every route below ends at
-[Turn it on](#turn-it-on).
+Installation leaves starting listello at login up to each user. On Apple Silicon,
+udev starts the renderer when it detects the Touch Bar, since the panel has no firmware
+fallback. Every route below ends at [Turn it on](#turn-it-on).
 
 ### Arch Linux
 
@@ -99,9 +100,8 @@ container (it needs Docker, and takes the same `BUILDDIR` and `PKGDEST`).
 
 ### ARM64 packages for Apple Silicon
 
-The Debian `arm64` and Fedora `aarch64` packages are an **untested preview**.
-Neither has been tried on a real Apple Silicon Mac. When a release includes
-these packages, they will be attached to it on GitHub.
+Debian `arm64` and Fedora `aarch64` are **untested preview targets**.
+Check the assets of each GitHub release for availability.
 
 ### NixOS
 

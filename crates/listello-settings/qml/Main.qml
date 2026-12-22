@@ -33,6 +33,14 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // On first start the window can open before the T2 exposes the panel.
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: if (bridge.detectPanel()) stop()
+    }
+
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
     pageStack.initialPage: Kirigami.Page {
         id: page

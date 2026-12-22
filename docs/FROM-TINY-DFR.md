@@ -1,9 +1,8 @@
 # Coming from tiny-dfr
 
-listello is built on tiny-dfr and does what it does by default: with the packaged config you
-get the media keys on the Touch Bar, and F1–F12 while you hold Fn. If you install it and change
-nothing, nothing is lost. (Install steps are in [INSTALL.md](INSTALL.md); the package
-replaces tiny-dfr.)
+listello is built on tiny-dfr. The packaged config shows F1–F12 on the Touch Bar and
+media keys while you hold Fn. For media keys first, swap the two lists as shown below.
+The package replaces tiny-dfr. See [INSTALL.md](INSTALL.md) for installation steps.
 
 What listello adds is a Dock, a battery, wifi, folders and a control centre, and a config
 that lists widgets instead of a fixed row of buttons.
@@ -40,10 +39,10 @@ them; they are on the list.
 
 ## Things that behave differently
 
-- **Two programs now.** `listello-core` is the old daemon's job (panel, touch, keys,
+- **Two services.** `listello-core` is the old daemon's job (panel, touch, keys,
   brightness) and runs without a desktop. `listello-agent` runs in your session and supplies
-  windows, icons, battery and wifi. If the agent is not running you get tiny-dfr's behaviour:
-  keys and clock work, the Dock, battery and wifi stay blank.
+  windows, icons, battery and wifi. When you stop listello on a T2 Mac,
+  the Mac draws its own keys. On Apple Silicon the renderer stays up with the machine's layout.
 - **Your config is checked strictly.** An unknown key or a misspelt widget is an error, not
   something silently ignored. A bad edit is reported and the previous layout stays on screen.
 

@@ -92,10 +92,6 @@ impl Painter {
     ) -> Picture {
         let mut config = config.clone();
         config.resolve_language(time_locale);
-        // An empty Fn layer has no editable widgets. Only the automatic Esc can appear.
-        if layer == Layer::Fn && config.fn_widgets.is_empty() {
-            config.widgets.clear();
-        }
         let now = chrono::Local::now().fixed_offset();
         let mut shell = Shell::new(&config, theme(), now);
         for (name, image) in packaged::load_icons(&self.share, &config.icon_names()) {
@@ -117,11 +113,17 @@ impl Painter {
         })));
         shell.state_mut().fn_held = layer == Layer::Fn;
 
-        let spans: Vec<(f64, f64)> = shell
-            .widget_rects(self.panel)
-            .iter()
-            .map(|r| (r.x, r.width))
-            .collect();
+        // With no Fn layer the panel keeps showing the strip, but none of its
+        // widgets (including a manually placed Esc) belongs to this editor.
+        let spans = if layer == Layer::Fn && config.fn_widgets.is_empty() {
+            Vec::new()
+        } else {
+            shell
+                .widget_rects(self.panel)
+                .iter()
+                .map(|r| (r.x, r.width))
+                .collect()
+        };
         let targets = targets(&spans);
         let png = PixelSurface::new(self.panel)
             .and_then(|mut s| {
@@ -158,8 +160,12 @@ fn theme() -> Theme {
 /// The Touch Bar's size, landscape, read the way `listello-core` finds the panel: the
 /// connected DRM output whose first mode is at least thirty times taller than it is wide. Its
 /// sysfs entry is readable by anyone, unlike the device.
-fn panel_size() -> Option<Size> {
-    for entry in fs::read_dir("/sys/class/drm").ok()?.flatten() {
+pub fn panel_size() -> Option<Size> {
+    panel_size_in(std::path::Path::new("/sys/class/drm"))
+}
+
+fn panel_size_in(drm: &std::path::Path) -> Option<Size> {
+    for entry in fs::read_dir(drm).ok()?.flatten() {
         let dir = entry.path();
         // Card entries have no status file. Keep looking for the panel connector.
         if !fs::read_to_string(dir.join("status")).is_ok_and(|s| s.trim() == "connected") {
@@ -208,6 +214,45 @@ fn battery() -> Option<BatteryState> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wide_panel_can_appear_after_the_settings_window_opens() {
+        let drm = std::env::temp_dir().join(format!("listello-drm-{}", std::process::id()));
+        fs::create_dir_all(drm.join("card0")).unwrap();
+        assert_eq!(panel_size_in(&drm), None);
+        let connector = drm.join("card1-Unknown-1");
+        fs::create_dir_all(&connector).unwrap();
+        fs::write(connector.join("status"), "connected\n").unwrap();
+        fs::write(connector.join("modes"), "60x2170\n").unwrap();
+        assert_eq!(panel_size_in(&drm), Some(Size::new(2170, 60)));
+        fs::remove_dir_all(drm).unwrap();
+    }
+
+    #[test]
+    fn empty_fn_preview_keeps_the_strip_without_exposing_its_widgets_for_editing() {
+        let mut painter = Painter {
+            panel: Size::new(2170, 60),
+            share: PathBuf::new(),
+            catalog: Catalog::new(Vec::new(), Overrides::default()),
+            icon_theme: String::new(),
+            app_icons: HashMap::new(),
+            battery: None,
+        };
+        let config = UiConfig::parse(
+            r#"[[widget]]
+            kind = "button"
+            label = "Cancel"
+            keys = ["Esc"]"#,
+        )
+        .unwrap();
+        let strip = painter.paint(&config, Layer::Strip, &[], None);
+        let held = painter.paint(&config, Layer::Fn, &[], None);
+        assert!(!strip.png.is_empty());
+        assert_eq!(held.png, strip.png);
+        assert!(held.targets.is_empty());
+    }
+
     #[test]
     fn a_separator_is_widened_into_its_gaps_and_no_further() {
         let spans = [(0.0, 100.0), (112.0, 2.0), (126.0, 100.0)];

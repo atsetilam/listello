@@ -23,6 +23,8 @@ fi
 cp -r "$root/packaging/debian" "$tree/debian"
 rm "$tree/debian/build.sh" "$tree/debian/docker.sh"
 
-cd "$tree"
-dpkg-buildpackage -b -us -uc
-mv "$builddir"/listello_"$version"_*.deb "$pkgdest"/
+(cd "$tree" && dpkg-buildpackage -b -us -uc)
+# By default the output is already in place, even through two container mounts.
+if [ ! "$builddir" -ef "$pkgdest" ]; then
+  mv "$builddir"/listello_"$version"_*.deb "$pkgdest"/
+fi

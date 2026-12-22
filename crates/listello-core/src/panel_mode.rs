@@ -11,6 +11,7 @@
 // is sandboxed and cannot write to /sys). Apple Silicon has no such device and every one of
 // these is a no-op there, which is also how the renderer knows it must stay up for good.
 
+use anyhow::{bail, Context, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -76,7 +77,7 @@ fn select(panel: &Path, want: u8) -> std::io::Result<()> {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PanelState {
     NoDisplay,
     WaitingForTouchpadOrBacklight,
@@ -118,51 +119,63 @@ fn retry_display(panel: &Path) -> std::io::Result<()> {
 }
 
 /// `--panel-mode 2`: give the panel to the renderer and wait until its devices exist.
-/// Always exits 0 so that a slow kernel shows up as the renderer's own error, not as a unit
-/// that never started.
+/// Fail the pre-start command if the panel is incomplete. In particular, opening a
+/// missing backlight would leave the renderer waiting on its crash screen.
 pub fn start() {
     let Some(panel) = find_panel(Path::new(USB_DEVICES)) else {
         return;
     };
-    let deadline = Instant::now() + SETTLE;
-    if let Err(e) = select(&panel, 2) {
-        eprintln!("listello: could not select the panel's configuration 2: {e}");
-        return;
+    if let Err(e) = prepare(&panel, SETTLE, || {
+        panel_state(Path::new("/sys"), Path::new("/proc/bus/input/devices"))
+    }) {
+        eprintln!("listello: {e:#}");
+        std::process::exit(1);
     }
+    // The seat rules must have run on them before the renderer looks.
+    let _ = Command::new("udevadm")
+        .args(["settle", "--timeout=5"])
+        .status();
+}
+
+fn prepare(panel: &Path, timeout: Duration, state: impl Fn() -> PanelState) -> Result<()> {
+    let deadline = Instant::now() + timeout;
+    select(panel, 2).context("could not select the panel's configuration 2")?;
     let mut selected = Instant::now();
-    while Instant::now() < deadline {
-        let state = panel_state(Path::new("/sys"), Path::new("/proc/bus/input/devices"));
+    loop {
+        let since_select = selected.elapsed();
+        let state = state();
         if state == PanelState::Ready {
-            // The seat rules must have run on them before the renderer looks.
-            let _ = Command::new("udevadm")
-                .args(["settle", "--timeout=5"])
-                .status();
-            return;
+            return Ok(());
         }
         let remaining = deadline.saturating_duration_since(Instant::now());
-        if should_retry(state, selected.elapsed(), remaining) {
+        if remaining.is_zero() {
+            bail!("the panel's devices did not appear within {timeout:?}");
+        }
+        if should_retry(state, since_select, remaining) {
             eprintln!("listello: no Touch Bar DRM card yet, retrying the display probe");
-            if let Err(e) = retry_display(&panel) {
-                eprintln!("listello: could not cycle the panel's USB configuration: {e}");
-                return;
-            }
+            retry_display(panel).context("could not cycle the panel's USB configuration")?;
             selected = Instant::now();
         } else {
             sleep(Duration::from_millis(100).min(remaining));
         }
     }
-    eprintln!("listello: the panel's devices did not appear within {SETTLE:?}");
 }
 
 /// `--panel-mode after-stop`: hand the panel back to the T2, unless the renderer is only
 /// restarting for a reload (systemd tells us how it ended).
 pub fn after_stop() {
-    let exited = std::env::var("EXIT_CODE").is_ok_and(|v| v == "exited");
-    let reload = exited && std::env::var("EXIT_STATUS").is_ok_and(|v| v == RELOAD_EXIT.to_string());
-    if reload {
+    restore(
+        Path::new(USB_DEVICES),
+        std::env::var("EXIT_CODE").as_deref().ok(),
+        std::env::var("EXIT_STATUS").as_deref().ok(),
+    );
+}
+
+fn restore(usb_devices: &Path, code: Option<&str>, status: Option<&str>) {
+    if code == Some("exited") && status == Some(RELOAD_EXIT.to_string().as_str()) {
         return;
     }
-    let Some(panel) = find_panel(Path::new(USB_DEVICES)) else {
+    let Some(panel) = find_panel(usb_devices) else {
         return;
     };
     if let Err(e) = select(&panel, 1) {
@@ -223,6 +236,36 @@ mod tests {
             fs::read_to_string(panel.join("bConfigurationValue")).unwrap(),
             "2\n"
         );
+    }
+
+    #[test]
+    fn an_incomplete_panel_fails_startup_and_returns_to_the_t2() {
+        let root = scratch("timeout");
+        let panel = fake_usb(&root, "7-6", "05ac", "8302", "1");
+        for state in [
+            PanelState::NoDisplay,
+            PanelState::WaitingForTouchpadOrBacklight,
+        ] {
+            assert!(prepare(&panel, Duration::ZERO, || state).is_err());
+            assert_eq!(current(&panel), Some(2));
+            // No main process ran, so systemd has no exit status to report.
+            restore(&root, None, None);
+            assert_eq!(current(&panel), Some(1));
+        }
+    }
+
+    #[test]
+    fn reload_leaves_a_working_panel_untouched_but_stop_restores_the_keys() {
+        let root = scratch("reload");
+        let panel = fake_usb(&root, "7-6", "05ac", "8302", "2");
+        restore(&root, Some("exited"), Some("75"));
+        prepare(&panel, SETTLE, || PanelState::Ready).unwrap();
+        assert_eq!(
+            fs::read_to_string(panel.join("bConfigurationValue")).unwrap(),
+            "2\n"
+        );
+        restore(&root, Some("exited"), Some("0"));
+        assert_eq!(current(&panel), Some(1));
     }
 
     #[test]

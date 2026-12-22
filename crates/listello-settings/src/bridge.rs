@@ -46,6 +46,8 @@ pub mod qobject {
 
         // The picture.
         #[qinvokable]
+        fn detect_panel(self: Pin<&mut Settings>) -> bool;
+        #[qinvokable]
         fn widget_at(self: &Settings, x: f64) -> i32;
         #[qinvokable]
         fn span_x(self: &Settings, index: i32) -> f64;
@@ -396,6 +398,19 @@ impl qobject::Settings {
             self.as_mut().set_selected(-1);
         }
         self.refresh();
+    }
+
+    fn detect_panel(mut self: Pin<&mut Self>) -> bool {
+        let Some(panel) = crate::picture::panel_size() else {
+            return false;
+        };
+        if panel != self.painter.panel {
+            self.as_mut().rust_mut().painter.panel = panel;
+            self.as_mut().set_panel_width(panel.width as f64);
+            self.as_mut().set_panel_height(panel.height as f64);
+            self.refresh();
+        }
+        true
     }
 
     fn widget_at(&self, x: f64) -> i32 {
