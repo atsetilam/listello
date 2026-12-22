@@ -78,8 +78,7 @@ tried on a real 13- or 15-inch model.**
   and every widget is built in.
 - **The Dock on other desktops.** It needs KDE Plasma; GNOME, Sway, Hyprland and X11 get an
   empty Dock.
-- **Packages for more systems.** Arch (built from this repository), Debian 13 and Fedora 44 only so far:
-  nothing yet in the AUR, nothing for Ubuntu or NixOS, and no ARM `.deb`.
+- **Packages for more systems.** Nothing yet in the AUR, nothing for NixOS, and no ARM `.deb`.
 - **Testing on more Macs.** Only the MacBookPro16,1 has been tried.
 - **More languages.** English and Italian only.
 - **Per-app layouts**, different buttons depending on the app in front. Pock does not do this
@@ -93,8 +92,9 @@ On Arch:
 git clone https://github.com/atsetilam/listello && cd listello/packaging/arch && makepkg -si
 ```
 
-Debian (`.deb`), Fedora (`.rpm`), building from source, and the first start: see
-**[docs/INSTALL.md](docs/INSTALL.md)**. Coming from tiny-dfr or from Pock?
+See **[docs/INSTALL.md](docs/INSTALL.md)** for how to build a `.deb` for Debian 13 or
+Ubuntu 26.04, build a Fedora 44 `.rpm`, install from source or start listello for the
+first time. Coming from tiny-dfr or from Pock?
 [FROM-TINY-DFR.md](docs/FROM-TINY-DFR.md) and [FROM-POCK.md](docs/FROM-POCK.md) say what
 changes.
 

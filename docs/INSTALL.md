@@ -36,28 +36,43 @@ The package replaces `tiny-dfr` (pacman will offer to remove it).
 the build off a small disk, set `BUILDDIR` and `PKGDEST` to somewhere with room (the build
 needs a few GB).
 
-### Debian: the `.deb`
+### Debian 13 and Ubuntu 26.04
 
-The `.deb` is built from a checkout. Debian 13 (trixie) is the release it is built on.
-Other Debian-based systems with Qt 6.8 or newer should work, but have not been tried.
+Build the `.deb` for the release you will install it on. Start from a checkout.
 
 ```sh
 git clone https://github.com/atsetilam/listello
 cd listello
+```
+
+**With Docker**, set `IMAGE=ubuntu:26.04` to target Ubuntu 26.04. Omit `IMAGE` for
+Debian 13 (the default is `debian:trixie`). Use separate output directories if you
+build both packages, as their filenames are identical.
+
+```sh
+IMAGE=ubuntu:26.04 BUILDDIR=$HOME/listello-build PKGDEST=$HOME/listello-deb \
+  packaging/debian/docker.sh
+```
+
+**On Debian 13 without Docker**, install the build dependencies and build locally.
+
+```sh
 sudo apt install build-essential debhelper dpkg-dev fakeroot rustup clang libclang-dev \
   pkgconf qt6-base-dev qt6-declarative-dev libcairo2-dev libdbus-1-dev libfontconfig-dev \
   libfreetype-dev libinput-dev libpipewire-0.3-dev librsvg2-dev libudev-dev
 rustup default stable
 BUILDDIR=$HOME/listello-build PKGDEST=$HOME/listello-deb packaging/debian/build.sh
+```
+
+Both routes use `rustup` for Rust 1.92 or newer and need network access to download
+the toolchain and crates. Install the resulting package on the target system with `apt`.
+
+```sh
 sudo apt install $HOME/listello-deb/listello_*.deb
 ```
 
-The build needs Rust 1.92 or newer, which Debian 13's own packages are too old for, hence
-`rustup`. It downloads the crates it needs, so it wants the network. The package replaces
-`tiny-dfr` and pulls in the Qt and Kirigami modules the settings window uses.
-
-On a machine that is not Debian-based, `packaging/debian/docker.sh` does the same inside a
-Debian 13 container (it needs Docker, and takes the same `BUILDDIR` and `PKGDEST`).
+The package replaces `tiny-dfr` and pulls in the Qt and Kirigami modules the settings
+window uses.
 
 ### Fedora: the `.rpm`
 
