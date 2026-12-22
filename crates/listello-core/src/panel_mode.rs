@@ -20,8 +20,12 @@ use std::time::{Duration, Instant};
 const USB_DEVICES: &str = "/sys/bus/usb/devices";
 const T2_VENDOR: &str = "05ac";
 const T2_PRODUCT: &str = "8302";
-/// How long to wait for the kernel to bring the panel's devices up after selecting 2.
+/// One deadline for all attempts to bring up the panel's devices.
 const SETTLE: Duration = Duration::from_secs(15);
+/// A healthy appletbdrm probe takes under a second. A failed one times out around 1 s.
+const PROBE_WAIT: Duration = Duration::from_secs(2);
+/// Allow the T2 time to bring back its own keys before trying configuration 2 again (D8).
+const T2_SETTLE: Duration = Duration::from_secs(2);
 
 /// The renderer exits with this when the user asked for a reload; systemd starts it again, and
 /// the panel stays in configuration 2 meanwhile so the T2's keys do not flash.
@@ -72,19 +76,45 @@ fn select(panel: &Path, want: u8) -> std::io::Result<()> {
     }
 }
 
-/// Whether the devices the renderer opens at start are there: the panel's DRM card, its
-/// touchpad and its backlight.
-fn panel_ready(sys: &Path, proc_devices: &Path) -> bool {
+#[derive(Debug, PartialEq, Eq)]
+enum PanelState {
+    NoDisplay,
+    WaitingForTouchpadOrBacklight,
+    Ready,
+}
+
+fn panel_state(sys: &Path, proc_devices: &Path) -> PanelState {
     let drm = fs::read_dir(sys.join("class/drm")).is_ok_and(|entries| {
         entries.flatten().any(|e| {
             fs::read_link(e.path().join("device/driver"))
                 .is_ok_and(|d| d.file_name().is_some_and(|n| n == "appletbdrm"))
         })
     });
+    if !drm {
+        return PanelState::NoDisplay;
+    }
     let backlight = sys.join("class/backlight/appletb_backlight").exists();
     let touch =
         fs::read_to_string(proc_devices).is_ok_and(|t| t.contains("Touch Bar Display Touchpad"));
-    drm && backlight && touch
+    if backlight && touch {
+        PanelState::Ready
+    } else {
+        PanelState::WaitingForTouchpadOrBacklight
+    }
+}
+
+fn should_retry(state: PanelState, since_select: Duration, remaining: Duration) -> bool {
+    state == PanelState::NoDisplay
+        && since_select >= PROBE_WAIT
+        && remaining >= T2_SETTLE + PROBE_WAIT
+}
+
+/// On a quick restart appletbdrm can time out even though the input devices appear.
+/// Selecting 2 again would be a no-op, so go back through 1 to force a fresh probe.
+fn retry_display(panel: &Path) -> std::io::Result<()> {
+    select(panel, 1)?;
+    sleep(T2_SETTLE);
+    select(panel, 2)
 }
 
 /// `--panel-mode 2`: give the panel to the renderer and wait until its devices exist.
@@ -94,20 +124,32 @@ pub fn start() {
     let Some(panel) = find_panel(Path::new(USB_DEVICES)) else {
         return;
     };
+    let deadline = Instant::now() + SETTLE;
     if let Err(e) = select(&panel, 2) {
         eprintln!("listello: could not select the panel's configuration 2: {e}");
         return;
     }
-    let begun = Instant::now();
-    while begun.elapsed() < SETTLE {
-        if panel_ready(Path::new("/sys"), Path::new("/proc/bus/input/devices")) {
+    let mut selected = Instant::now();
+    while Instant::now() < deadline {
+        let state = panel_state(Path::new("/sys"), Path::new("/proc/bus/input/devices"));
+        if state == PanelState::Ready {
             // The seat rules must have run on them before the renderer looks.
             let _ = Command::new("udevadm")
                 .args(["settle", "--timeout=5"])
                 .status();
             return;
         }
-        sleep(Duration::from_millis(100));
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if should_retry(state, selected.elapsed(), remaining) {
+            eprintln!("listello: no Touch Bar DRM card yet, retrying the display probe");
+            if let Err(e) = retry_display(&panel) {
+                eprintln!("listello: could not cycle the panel's USB configuration: {e}");
+                return;
+            }
+            selected = Instant::now();
+        } else {
+            sleep(Duration::from_millis(100).min(remaining));
+        }
     }
     eprintln!("listello: the panel's devices did not appear within {SETTLE:?}");
 }
@@ -193,16 +235,44 @@ mod tests {
         )
         .unwrap();
         fs::create_dir_all(sys.join("class/backlight/appletb_backlight")).unwrap();
-        assert!(!panel_ready(&sys, &devices), "no display yet");
+        assert_eq!(panel_state(&sys, &devices), PanelState::NoDisplay);
 
         let driver = sys.join("drivers/appletbdrm");
         fs::create_dir_all(&driver).unwrap();
         let card = sys.join("class/drm/card2/device");
         fs::create_dir_all(&card).unwrap();
         std::os::unix::fs::symlink(&driver, card.join("driver")).unwrap();
-        assert!(panel_ready(&sys, &devices));
+        assert_eq!(panel_state(&sys, &devices), PanelState::Ready);
 
         fs::write(&devices, "N: Name=\"something else\"\n").unwrap();
-        assert!(!panel_ready(&sys, &devices), "no touchpad");
+        assert_eq!(
+            panel_state(&sys, &devices),
+            PanelState::WaitingForTouchpadOrBacklight
+        );
+    }
+
+    #[test]
+    fn only_a_missing_display_warrants_a_new_probe() {
+        use PanelState::*;
+        assert!(!should_retry(Ready, Duration::ZERO, SETTLE));
+        assert!(!should_retry(Ready, PROBE_WAIT, SETTLE));
+        assert!(!should_retry(
+            WaitingForTouchpadOrBacklight,
+            PROBE_WAIT,
+            SETTLE
+        ));
+        assert!(!should_retry(NoDisplay, Duration::from_secs(1), SETTLE));
+        assert!(should_retry(NoDisplay, PROBE_WAIT, SETTLE - PROBE_WAIT));
+    }
+
+    #[test]
+    fn a_retry_needs_time_to_settle_and_probe_within_the_original_deadline() {
+        let needed = T2_SETTLE + PROBE_WAIT;
+        assert!(should_retry(PanelState::NoDisplay, PROBE_WAIT, needed));
+        assert!(!should_retry(
+            PanelState::NoDisplay,
+            PROBE_WAIT,
+            needed - Duration::from_millis(1)
+        ));
     }
 }
