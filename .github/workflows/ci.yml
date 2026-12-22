@@ -40,19 +40,16 @@ jobs:
       - run: cargo test --workspace
 
   # Apple Silicon Macs under Asahi are aarch64, so aarch64 has to keep compiling. This job
-  # runs under QEMU and is slow, so it is limited to main rather than every push to a branch.
+  # runs on a native ARM machine: under QEMU the Qt build scripts detect a linker that is not installed.
   aarch64:
-    name: build (aarch64, emulated)
+    name: build (aarch64)
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
       - name: Build in an aarch64 trixie container
         run: |
-          docker run --rm --platform linux/arm64 -v "$PWD:/src" -w /src debian:trixie bash -c '
+          docker run --rm -v "$PWD:/src" -w /src debian:trixie bash -c '
             set -eux
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
