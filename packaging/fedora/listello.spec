@@ -1,5 +1,5 @@
 Name:           listello
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        Widgets and a Dock for the MacBook Pro Touch Bar
 License:        MIT AND Apache-2.0
@@ -107,6 +107,18 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/udev/rules.d/99-touchbar-seat.rules
 
 %changelog
+* Tue Dec 22 2026 Giulio Malitesta <atsetilam@gmail.com> - 0.1.2-1
+- Restore startup with systemd 262.3 or newer by allowing listello to
+  set the Touch Bar brightness.
+- Retry display detection on T2 Macs after a quick restart. Restore the
+  Mac's own keys if startup fails.
+- Honour Stop while listello reconnects.
+- Add Esc to each layer that lacks it on Touch Bars at least 2170 pixels
+  wide. Leave saved layouts unchanged.
+- Refresh the settings preview when the display appears late and show
+  the normal strip when Fn has no separate layout.
+- Link the settings window with GNU ld and drop the lld build dependency.
+
 * Thu Oct 29 2026 Giulio Malitesta <atsetilam@gmail.com> - 0.1.1-1
 - Tell the user when a newer release exists (a notification, once a day;
   can be turned off in the settings window).

@@ -1,3 +1,18 @@
+listello (0.1.2) unstable; urgency=medium
+
+  * Restore startup with systemd 262.3 or newer by allowing listello to
+    set the Touch Bar brightness.
+  * Retry display detection on T2 Macs after a quick restart. Restore the
+    Mac's own keys if startup fails.
+  * Honour Stop while listello reconnects.
+  * Add Esc to each layer that lacks it on Touch Bars at least 2170 pixels
+    wide. Leave saved layouts unchanged.
+  * Refresh the settings preview when the display appears late and show
+    the normal strip when Fn has no separate layout.
+  * Allow the settings window to link with GNU ld.
+
+ -- Giulio Malitesta <atsetilam@gmail.com>  Tue, 22 Dec 2026 12:00:00 +0100
+
 listello (0.1.1) unstable; urgency=medium
 
   * Tell the user when a newer release exists (a notification, once a day;
