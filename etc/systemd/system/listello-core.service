@@ -23,6 +23,9 @@ ProtectHome=true
 PrivateTmp=true
 PrivateIPC=true
 ProtectKernelTunables=true
+# The renderer writes the Touch Bar's brightness, which lives under here. systemd 262.2
+# left /sys writable despite the line above; from 262.3 on the renderer cannot start without this.
+ReadWritePaths=/sys/devices
 ProtectKernelModules=true
 ProtectKernelLogs=true
 ProtectControlGroups=strict

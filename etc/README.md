@@ -4,16 +4,23 @@ Retained from [tiny-dfr](https://github.com/AsahiLinux/tiny-dfr), Copyright The 
 Contributors, MIT. Every file in this directory is upstream's work with names changed to
 listello's (D12): the unit is `listello-core.service`, the binary is `/usr/bin/listello-core`,
 and the udev device aliases are `/dev/listello_display`, `/dev/listello_backlight` and
-`/dev/listello_display_backlight`. Nothing else about them has been touched.
+`/dev/listello_display_backlight`. Nothing else about them has been touched, except as described below.
 
-Two things differ from upstream since the start/stop work (D8, second amendment): on a T2
+Two things also differ from upstream since the start/stop work (D8, second amendment): on a T2
 MacBook the renderer is no longer started by udev at boot, and the udev rule that selected USB
 configuration 2 is gone. `listello-core.service` selects configuration 2 itself before it runs
 and configuration 1 (the T2's own keys) after it ends, so a machine with nobody running listello
 shows the T2's keys; it is started by the agent connecting to `listello-core.socket` and leaves
 a few seconds after the last agent has. Apple Silicon keeps udev starting it and it stays up.
 
-That includes the parts that are easy to mistake for boilerplate and are not:
+The service also has `ReadWritePaths=/sys/devices`, which upstream's does not. The renderer opens
+the panel's `brightness` file for writing, and `ProtectKernelTunables=true` makes `/sys`
+read-only. systemd 262.2 did not apply that to an already mounted `/sys`; from 262.3
+on the renderer stops at start with "Read-only file system" unless this path is excepted. The
+path is the whole of `/sys/devices` because the panel's own directory changes between machines
+and does not exist until configuration 2 is selected.
+
+The rest includes the parts that are easy to mistake for boilerplate and are not:
 
 - **`99-touchbar-seat.rules`** puts the Touch Bar's input and DRM devices on their own libinput
   seat, `seat-touchbar`. Without it the Touch Bar's touchpad is treated as an ordinary pointer
