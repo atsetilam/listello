@@ -23,6 +23,24 @@ Installation leaves starting listello at login up to each user. On Apple Silicon
 udev starts the renderer when it detects the Touch Bar, since the panel has no firmware
 fallback. Every route below ends at [Turn it on](#turn-it-on).
 
+### Ready-made packages
+
+The [latest release](https://github.com/atsetilam/listello/releases/latest) has x86_64 packages
+for four systems. Download the one for yours and install it from the directory it is in:
+
+| System | Command |
+|---|---|
+| Arch Linux | `sudo pacman -U ./listello-*-x86_64.pkg.tar.zst` |
+| Debian 13 | `sudo apt install ./listello_*_debian13_amd64.deb` |
+| Ubuntu 26.04 | `sudo apt install ./listello_*_ubuntu26.04_amd64.deb` |
+| Fedora 44 | `sudo dnf install ./listello-*.fc44.x86_64.rpm` |
+
+These files are not signed. The Debian and Ubuntu packages are not interchangeable. All four
+install cleanly in a fresh container of their system, but only the Arch package has run on a
+real Touch Bar. They replace `tiny-dfr`.
+
+The sections below build the same packages from a checkout.
+
 ### Arch Linux
 
 ```sh
@@ -35,7 +53,7 @@ The package replaces `tiny-dfr` (pacman will offer to remove it).
 
 `makepkg` builds under `src/` in that directory and puts the package next to it; to keep
 the build off a small disk, set `BUILDDIR` and `PKGDEST` to somewhere with room (the build
-needs a few GB).
+needs a few GB). `packaging/arch/docker.sh` builds it inside a fresh Arch container instead.
 
 ### Debian 13 and Ubuntu 26.04
 
@@ -101,7 +119,7 @@ container (it needs Docker, and takes the same `BUILDDIR` and `PKGDEST`).
 ### ARM64 packages for Apple Silicon
 
 Debian `arm64` and Fedora `aarch64` are **untested preview targets**.
-Check the assets of each GitHub release for availability.
+A release that has them marks the files `preview-untested`.
 
 ### NixOS
 

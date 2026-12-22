@@ -80,7 +80,8 @@ tried on a real 13- or 15-inch model.**
   and every widget is built in.
 - **The Dock on other desktops.** It needs KDE Plasma; GNOME, Sway, Hyprland and X11 get an
   empty Dock.
-- **Packages for more systems.** Nothing yet in the AUR and no ARM `.deb`.
+- **Packages for more systems.** Nothing yet in the AUR, and packages for Apple Silicon are at
+  most an untested preview.
 - **Testing on more Macs.** Only the MacBookPro16,1 has been tried.
 - **More languages.** English and Italian only.
 - **Per-app layouts**, different buttons depending on the app in front. Pock does not do this
@@ -88,7 +89,11 @@ tried on a real 13- or 15-inch model.**
 
 ## Install
 
-On Arch:
+Each [release](https://github.com/atsetilam/listello/releases/latest) carries ready-made x86_64
+packages for Arch, Debian 13, Ubuntu 26.04 and Fedora 44:
+[how to install them](docs/INSTALL.md#ready-made-packages).
+
+To build it yourself on Arch:
 
 ```sh
 git clone https://github.com/atsetilam/listello && cd listello/packaging/arch && makepkg -si
