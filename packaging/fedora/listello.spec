@@ -5,6 +5,7 @@ Summary:        Widgets and a Dock for the MacBook Pro Touch Bar
 License:        MIT AND Apache-2.0
 URL:            https://github.com/atsetilam/listello
 Source0:        %{name}-%{version}.tar
+ExclusiveArch:  x86_64 aarch64
 
 # Rust 1.92 or newer is needed; Fedora's own cargo is recent enough (see docs/INSTALL.md).
 # The build downloads the crates in Cargo.lock, so it needs the network.

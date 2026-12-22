@@ -1,0 +1,55 @@
+name: Build release packages
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - artifact: debian-amd64
+            runner: ubuntu-24.04
+            builder: debian
+            extension: deb
+          - artifact: debian-arm64-preview-untested
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            builder: debian
+            extension: deb
+          - artifact: ubuntu-amd64
+            runner: ubuntu-24.04
+            image: ubuntu:26.04
+            builder: debian
+            extension: deb
+          - artifact: fedora-x86_64
+            runner: ubuntu-24.04
+            builder: fedora
+            extension: rpm
+          - artifact: fedora-arm64-preview-untested
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            builder: fedora
+            extension: rpm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build package
+        env:
+          BUILDDIR: ${{ runner.temp }}/build
+          PKGDEST: ${{ runner.temp }}/packages
+          IMAGE: ${{ matrix.image }}
+          PLATFORM: ${{ matrix.platform }}
+        run: packaging/${{ matrix.builder }}/docker.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/packages/*.${{ matrix.extension }}
+          if-no-files-found: error

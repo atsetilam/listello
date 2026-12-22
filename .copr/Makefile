@@ -1,0 +1,1 @@
+include packaging/copr/Makefile

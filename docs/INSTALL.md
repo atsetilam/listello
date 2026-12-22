@@ -97,6 +97,12 @@ the Qt and Kirigami modules the settings window uses.
 On a machine that is not Fedora, `packaging/fedora/docker.sh` does the same inside a Fedora
 container (it needs Docker, and takes the same `BUILDDIR` and `PKGDEST`).
 
+### ARM64 packages for Apple Silicon
+
+The Debian `arm64` and Fedora `aarch64` packages are an **untested preview**.
+Neither has been tried on a real Apple Silicon Mac. When a release includes
+these packages, they will be attached to it on GitHub.
+
 ### NixOS
 
 The flake targets `x86_64-linux` and `aarch64-linux`. With flakes enabled, run

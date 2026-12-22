@@ -1,5 +1,6 @@
 #!/bin/sh
 # Build the .deb in Debian 13 by default, or set IMAGE=ubuntu:26.04 for Ubuntu.
+# Set PLATFORM=linux/arm64 to select ARM64. Otherwise Docker uses its default platform.
 #
 #   BUILDDIR=/some/disk/build PKGDEST=/some/disk/out packaging/debian/docker.sh
 set -eu
@@ -12,7 +13,7 @@ mkdir -p "$builddir" "$pkgdest"
 # The tree is handed over as a tarball (a git worktree's .git points outside the checkout, so
 # git cannot run in the container); the build happens in BUILDDIR.
 (cd "$root" && git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf "$builddir/source.tar")
-docker run --rm \
+docker run --rm ${PLATFORM:+--platform "$PLATFORM"} \
   -v "$root:/src:ro" -v "$builddir:/build" -v "$pkgdest:/out" \
   -e SOURCE_TAR=/build/source.tar -e DEBIAN_FRONTEND=noninteractive \
   -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
