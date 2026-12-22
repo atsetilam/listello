@@ -10,9 +10,9 @@
 // reload watch is on /etc/listello rather than the file, so a replaced config is noticed.
 //
 // Not carried forward, and why: `PrimaryLayerKeys`/`MediaLayerKeys`/`DoublePressSwitchLayers`
-// described a fixed row of buttons with an Fn-triggered alternate layer; `UiConfig` describes
-// an ordered widget list instead (D8: a personal layout is a config file, not this crate's
-// default), and it has no layer concept yet. `ShowButtonOutlines`, `EnablePixelShift` and
+// described a fixed row of buttons with an Fn-triggered alternate layer. `UiConfig` describes
+// each layer as an ordered widget list (D8). The shared shell adds Esc on wide panels (D5)
+// so the saved layout stays portable. `ShowButtonOutlines`, `EnablePixelShift` and
 // `FontTemplate` described rendering choices `Theme` and `pixel_shift.rs` used to make; neither
 // has a place to plug into `Shell` yet (`Shell::frame` has no offset parameter, and `Theme` is
 // built once by `main.rs`, not reloaded from this file). All of this is a real capability loss,

@@ -51,13 +51,8 @@ use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::platform::pump_events::{EventLoopExtPumpEvents, PumpStatus};
 use winit::window::{Window, WindowId};
 
-/// The reference panel geometry, in logical pixels.
-///
-/// **Unmeasured.** RESEARCH §1 says never to hardcode the resolution, and `DrmSurface` does
-/// not: it reads the mode. Every other backend has to be told a number, and this is the
-/// project's placeholder until M2 puts Linux on the MacBook and brings back the real one.
-/// Naming it once is what makes replacing it a one-line change.
-const PANEL: Size = Size::new(2008, 60);
+/// Default to the MacBookPro16,1. Use --width=2170 for a panel without a physical Esc.
+const DEFAULT_PANEL: Size = Size::new(2008, 60);
 
 /// How long each pump is allowed to block. ~60 Hz; the frame clock proper (`listello-protocol`'s
 /// `Event::Frame`) is M1's loop but this binary has no animating widget yet to justify wiring
@@ -99,8 +94,15 @@ width = 220.0
 
 fn main() -> Result<()> {
     let config = load_config()?;
+    let mut panel = DEFAULT_PANEL;
+    for arg in std::env::args().skip(1) {
+        if let Some(width) = arg.strip_prefix("--width=") {
+            panel.width = width.parse::<std::num::NonZeroU16>()?.get().into();
+        }
+    }
     let mut event_loop = EventLoop::new()?;
-    let mut app = SimApp::new(PANEL, &config)?;
+    let mut app = SimApp::new(panel, &config)?;
+    app.shell.state_mut().fn_held = std::env::args().any(|a| a == "--fn");
 
     // The packaged icons, from the source tree: the simulator has no install directory.
     let share = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../share/listello"));
@@ -130,7 +132,7 @@ fn main() -> Result<()> {
             match event {
                 Event::Shutdown => return Ok(()),
                 Event::Input(input) => {
-                    for action in app.shell.handle_input(input, PANEL) {
+                    for action in app.shell.handle_input(input, panel) {
                         println!("action: {action:?}");
                     }
                 }

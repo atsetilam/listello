@@ -121,10 +121,14 @@ reference hardware and the first target. Apple Silicon (M1/M2 under Asahi Linux)
 supported because tiny-dfr already abstracts both and the Apple Silicon audience is larger and
 growing. Do not write anything that assumes T2 unless the abstraction genuinely has to differ.
 
-Consequence of the specific model: **the MacBookPro16,1 has a physical Esc key and physical
-Touch ID**, so Pock's ESC widget is unnecessary here. Do not port it. (Earlier 13/15-inch
-Touch Bar models lack the physical Esc — if we ever support them, an ESC widget becomes
-relevant again. Post-1.0.)
+The **MacBookPro16,1 has a physical Esc key and physical Touch ID**, so Pock's ESC widget
+is unnecessary here. Do not port it.
+
+*Recorded 2026-12-22.* Earlier 13- and 15-inch models lack a physical Esc. Following
+tiny-dfr, the shell adds a regular Esc button on the left when the logical panel width is
+at least 2170 pixels. It checks each layer separately for an existing plain Esc button.
+The renderer gets the width from DRM. The 2008-pixel MacBookPro16,1 strip is unchanged.
+Automatic Esc has not been tried on a real 13- or 15-inch model.
 
 ## D6. Fn row behaviour
 

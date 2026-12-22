@@ -140,6 +140,10 @@ touch, up on release). Cold boot checked: after a real power-on (2026-10-22 09:0
 and service came up by themselves within six seconds and the agent connected half a minute
 later, so the unit needs no `BindsTo=` drop-in. **M3 is closed.**
 
+**Wide panels, 2026-12-22.** The strip and Fn layer now include automatic Esc (D5).
+To preview it, run `cargo run -p listello-sim -- --width=2170 share/listello/config.toml`
+and add `--fn` for the Fn layer. It has not been tried on a real 13- or 15-inch model.
+
 ## M4 — The Dock widget
 
 The signature Pock feature and the hardest part.
@@ -244,8 +248,6 @@ lost and nothing derails 1.0.
 - Weather widget.
 - App notification badges (Unity launcher D-Bus API — partial parity only, few apps implement
   it).
-- ESC widget — pointless on the MacBookPro16,1 (physical Esc key) but needed if we ever
-  support the 13"/15" Touch Bar models that lack one.
 
 **Platform**
 - Plugin API: Lua or WASM widgets, as a backend behind the existing widget trait (D3).

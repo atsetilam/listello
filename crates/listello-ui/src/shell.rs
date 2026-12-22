@@ -17,7 +17,7 @@ use crate::dock::DockWidget;
 use crate::hit::{Action, KeyName, RegionId};
 use crate::layout::{render_strip, strip_layout, MAX_WIDGETS};
 use crate::state::{Theme, UiState, WindowControls};
-use crate::widget::{Ctx, Output, Widget};
+use crate::widget::{Ctx, Output, Sizing, Widget};
 use crate::widgets::{
     BatteryWidget, ButtonWidget, ClockWidget, ControlButton, ControlCenterWidget, FolderEntry,
     FoldersWidget, NetworkWidget, SeparatorWidget,
@@ -28,12 +28,51 @@ use listello_protocol::{
 };
 use listello_surface::{Align, DrawCmd, Frame, Point, Rect, Size};
 
+/// Minimum logical width of a Touch Bar with no physical Esc key (tiny-dfr's cutoff).
+const ESC_PANEL_WIDTH: u32 = 2170;
+
+struct Layer {
+    widgets: Vec<Box<dyn Widget>>,
+    automatic_esc: Option<ButtonWidget>,
+}
+
+impl Layer {
+    fn new(config: &[WidgetConfig]) -> Self {
+        // A shortcut such as Ctrl+Esc still leaves the user without a plain Esc.
+        let has_esc = config.iter().any(|widget| match widget {
+            WidgetConfig::Button { keys, .. } => keys == &["Esc"],
+            WidgetConfig::ControlCenter { buttons, .. } => {
+                buttons.iter().any(|b| b.keys == ["Esc"])
+            }
+            _ => false,
+        });
+        Self {
+            widgets: config.iter().map(build_widget).collect(),
+            automatic_esc: (!has_esc).then(|| ButtonWidget {
+                label: "Esc".into(),
+                icon: None,
+                action: Action::Keys(vec![KeyName::new("Esc").unwrap()]),
+                // Reserve a usable key even when fixed widgets leave little flexible space.
+                sizing: Sizing::Fixed(120.0),
+            }),
+        }
+    }
+
+    fn visible(&self, panel: Size) -> impl Iterator<Item = &dyn Widget> {
+        self.automatic_esc
+            .iter()
+            .filter(move |_| panel.width >= ESC_PANEL_WIDTH)
+            .map(|w| w as &dyn Widget)
+            .chain(self.widgets.iter().map(AsRef::as_ref))
+    }
+}
+
 /// Turns one config'd strip into a running strip: owns the widgets, the theme, and the bit of
 /// state a widget cannot hold itself (which region is pressed, whether Fn is held, the time).
 pub struct Shell {
-    widgets: Vec<Box<dyn Widget>>,
-    /// Shown instead of `widgets` while Fn is held. Empty means Fn does not change the strip.
-    fn_widgets: Vec<Box<dyn Widget>>,
+    strip: Layer,
+    /// An empty Fn configuration leaves the default strip in place.
+    fn_layer: Option<Layer>,
     theme: Theme,
     gap: f64,
     state: UiState,
@@ -77,15 +116,14 @@ struct Drag {
 }
 
 impl Shell {
-    /// Builds one widget per `config.widgets` entry, in order — that order is what `Ctx::index`
-    /// and therefore every `RegionId` this shell ever produces is stable against.
+    /// Widget indices follow the visible order on each layer, including any automatic Esc.
     pub fn new(config: &UiConfig, theme: Theme, now: DateTime<FixedOffset>) -> Shell {
         let mut state = UiState::new(now);
         state.window_previews = (config.strip.window_previews != WindowPreviews::Off)
             .then_some(config.strip.preview_style);
         Shell {
-            widgets: config.widgets.iter().map(build_widget).collect(),
-            fn_widgets: config.fn_widgets.iter().map(build_widget).collect(),
+            strip: Layer::new(&config.widgets),
+            fn_layer: (!config.fn_widgets.is_empty()).then(|| Layer::new(&config.fn_widgets)),
             theme,
             gap: config.strip.gap,
             state,
@@ -328,10 +366,9 @@ impl Shell {
             .iter()
             .map(|w| w.app_id.clone())
             .chain(self.state.pins.iter().flatten().cloned());
-        let wanted = self
-            .widgets
-            .iter()
-            .chain(self.fn_widgets.iter())
+        let wanted = std::iter::once(&self.strip)
+            .chain(&self.fn_layer)
+            .flat_map(|layer| &layer.widgets)
             .flat_map(|w| w.wanted_apps());
         open.chain(wanted)
             .filter(|a| seen.insert(a.clone()))
@@ -395,7 +432,7 @@ impl Shell {
             InputEvent::FnKey { pressed } => {
                 // Key repeat and a second Fn key both re-deliver the same state; only a real
                 // change swaps layers.
-                let swapped = self.state.fn_held != pressed && !self.fn_widgets.is_empty();
+                let swapped = self.state.fn_held != pressed && self.fn_layer.is_some();
                 self.state.fn_held = pressed;
                 if swapped {
                     // A finger already down belongs to a region of the layer that just went
@@ -421,20 +458,24 @@ impl Shell {
         Frame::full(commands)
     }
 
-    /// Where each widget of the strip now showing sits, in order — for a picture of the strip
-    /// that can be pointed at (the settings window). Empty while one widget takes the whole
-    /// strip.
+    /// Where each configured widget sits. The settings editor needs config indices, so
+    /// reserve space for automatic Esc without making it an editable target.
     pub fn widget_rects(&self, panel: Size) -> Vec<Rect> {
-        let refs: Vec<&dyn Widget> = self.active_widgets().iter().map(AsRef::as_ref).collect();
+        let layer = self.active_layer();
+        let refs: Vec<_> = layer.visible(panel).collect();
         if refs.iter().any(|w| w.takes_whole_strip(&self.state)) {
             return Vec::new();
         }
         let bounds = Rect::new(0.0, 0.0, panel.width as f64, panel.height as f64);
-        strip_layout(&refs, &self.state, &self.theme, bounds, self.gap)
+        let mut rects = strip_layout(&refs, &self.state, &self.theme, bounds, self.gap);
+        if refs.len() > layer.widgets.len() {
+            rects.remove(0);
+        }
+        rects
     }
 
     fn layout(&self, panel: Size) -> Output {
-        let refs: Vec<&dyn Widget> = self.active_widgets().iter().map(AsRef::as_ref).collect();
+        let refs: Vec<_> = self.active_layer().visible(panel).collect();
         let bounds = Rect::new(0.0, 0.0, panel.width as f64, panel.height as f64);
         let whole = refs
             .iter()
@@ -456,17 +497,18 @@ impl Shell {
         render_strip(&refs, &self.state, &self.theme, bounds, self.gap)
     }
 
-    fn is_scrollable(&self, widget: u16) -> bool {
-        self.active_widgets()
-            .get(widget as usize)
+    fn is_scrollable(&self, widget: u16, panel: Size) -> bool {
+        self.active_layer()
+            .visible(panel)
+            .nth(widget as usize)
             .is_some_and(|w| w.scrollable())
     }
 
-    fn active_widgets(&self) -> &Vec<Box<dyn Widget>> {
-        if self.state.fn_held && !self.fn_widgets.is_empty() {
-            &self.fn_widgets
+    fn active_layer(&self) -> &Layer {
+        if self.state.fn_held {
+            self.fn_layer.as_ref().unwrap_or(&self.strip)
         } else {
-            &self.widgets
+            &self.strip
         }
     }
 
@@ -550,7 +592,7 @@ impl Shell {
                     });
                 self.drag = hit
                     .as_ref()
-                    .filter(|(id, _)| self.is_scrollable(id.widget))
+                    .filter(|(id, _)| self.is_scrollable(id.widget, panel))
                     .map(|(id, _)| Drag {
                         widget: id.widget,
                         start_x: point.x,
@@ -831,6 +873,121 @@ mod tests {
         let mut out = shell.handle_input(touch(TouchPhase::Down, x, 15.0), PANEL);
         out.extend(shell.handle_input(touch(TouchPhase::Up, x, 15.0), PANEL));
         out
+    }
+
+    #[test]
+    fn automatic_esc_is_leftmost_on_both_layers_of_a_wide_panel() {
+        let mut shell = Shell::new(&media_by_default_f_keys_under_fn(), theme(), now());
+        for width in [2170, 2200] {
+            let panel = Size::new(width, 60);
+            for (pressed, key) in [(false, "KEY_MUTE"), (true, "KEY_F1")] {
+                shell.handle_input(InputEvent::FnKey { pressed }, panel);
+                let out = shell.layout(panel);
+                assert_eq!(out.hits().len(), 2);
+                assert!(out.commands().iter().any(|cmd| matches!(
+                    cmd, DrawCmd::Text { text, rect, .. } if text == "Esc" && rect.x == 0.0
+                )));
+                assert_eq!(
+                    shell.handle_input(touch(TouchPhase::Down, 10.0, 15.0), panel),
+                    down("Esc")
+                );
+                assert_eq!(
+                    shell.handle_input(touch(TouchPhase::Up, 10.0, 15.0), panel),
+                    up("Esc")
+                );
+                // In the settings picture the first editable widget is still the configured one.
+                assert_eq!(shell.widget_rects(panel), [out.hits()[1].rect]);
+                assert_eq!(out.hits()[1].action, Action::Keys(keys(key)));
+            }
+        }
+    }
+
+    #[test]
+    fn automatic_esc_leaves_narrow_panels_unchanged() {
+        let mut shell = Shell::new(&media_by_default_f_keys_under_fn(), theme(), now());
+        for width in [2008, 2169] {
+            let panel = Size::new(width, 60);
+            for (pressed, key) in [(false, "KEY_MUTE"), (true, "KEY_F1")] {
+                shell.handle_input(InputEvent::FnKey { pressed }, panel);
+                assert_eq!(
+                    shell.widget_rects(panel),
+                    [Rect::new(0.0, 0.0, 100.0, 60.0)]
+                );
+                assert_eq!(
+                    shell.handle_input(touch(TouchPhase::Down, 10.0, 15.0), panel),
+                    down(key)
+                );
+                assert_eq!(
+                    shell.handle_input(touch(TouchPhase::Up, 10.0, 15.0), panel),
+                    up(key)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn automatic_esc_respects_an_already_configured_key_on_its_own_layer() {
+        let cfg = config(
+            r#"
+            [[widget]]
+            kind = "button"
+            label = "F1"
+            keys = ["F1"]
+            [[widget]]
+            kind = "button"
+            label = "Cancel"
+            keys = ["Esc"]
+            [[fn_widget]]
+            kind = "button"
+            keys = ["LeftCtrl", "Esc"]
+        "#,
+        );
+        let panel = Size::new(2170, 60);
+        let mut shell = Shell::new(&cfg, theme(), now());
+        let out = shell.layout(panel);
+        assert_eq!(out.hits().len(), 2);
+        assert_eq!(out.hits()[0].action, Action::Keys(keys("F1")));
+        assert_eq!(out.hits()[1].action, Action::Keys(keys("Esc")));
+        assert_eq!(shell.widget_rects(panel).len(), 2);
+        shell.handle_input(InputEvent::FnKey { pressed: true }, panel);
+        let out = shell.layout(panel);
+        assert_eq!(out.hits().len(), 2);
+        assert_eq!(out.hits()[0].action, Action::Keys(keys("Esc")));
+    }
+
+    #[test]
+    fn automatic_esc_recognises_a_control_centre_button_under_fn() {
+        let cfg = config(
+            r#"
+            [[widget]]
+            kind = "clock"
+            [[fn_widget]]
+            kind = "control_center"
+            [[fn_widget.button]]
+            icon = "cancel"
+            keys = ["Esc"]
+        "#,
+        );
+        let panel = Size::new(2170, 60);
+        let mut shell = Shell::new(&cfg, theme(), now());
+        shell.handle_input(InputEvent::FnKey { pressed: true }, panel);
+        let out = shell.layout(panel);
+        assert_eq!(out.hits().len(), 1);
+        assert_eq!(out.hits()[0].action, Action::Keys(keys("Esc")));
+    }
+
+    #[test]
+    fn automatic_esc_does_not_create_an_fn_layer_or_break_dock_scrolling() {
+        let panel = Size::new(2170, 60);
+        let cfg = config("[[widget]]\nkind = \"dock\"\nflex = 1.0\n");
+        let mut shell = Shell::new(&cfg, theme(), now());
+        shell.handle_input(InputEvent::FnKey { pressed: true }, panel);
+        let rects = shell.widget_rects(panel);
+        assert_eq!(rects.len(), 1);
+        assert!(rects[0].x > 0.0);
+        assert_eq!(rects[0].right(), panel.width as f64);
+        assert!(!shell.is_scrollable(0, panel));
+        assert!(shell.is_scrollable(1, panel));
     }
 
     #[test]

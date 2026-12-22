@@ -28,6 +28,10 @@ in the log.
 
 Key names are the same ones tiny-dfr used (`"F5"`, `"VolumeUp"`, `"BrightnessDown"`).
 
+As in tiny-dfr, panels at least 2170 pixels wide get **Esc** on the left. To put it
+elsewhere, add a button with `keys = ["Esc"]` on that layer. The normal strip and the Fn
+layer are checked separately. Automatic Esc has not been tried on a real 13- or 15-inch model.
+
 ### Not carried over yet
 
 `ShowButtonOutlines`, `EnablePixelShift`, `FontTemplate` and `DoublePressSwitchLayers`

@@ -61,6 +61,11 @@ work, as they share tiny-dfr's panel code. Apple Silicon under Asahi Linux build
 has tried it on a real machine yet — reports are very welcome. The Dock needs KDE Plasma for
 now; on other desktops the Dock stays empty, and everything else should work.
 
+On Touch Bars **2170 pixels wide or wider**, listello adds **Esc** at the left of both the
+normal strip and the Fn layer. If a layer already has a button with `keys = ["Esc"]`, it
+stays where you put it. Narrower panels get no extra key. **Automatic Esc has not been
+tried on a real 13- or 15-inch model.**
+
 ## What's missing
 
 - **Pock widgets not in listello yet:** Now Playing (what is playing, with play, pause and
@@ -69,10 +74,6 @@ now; on other desktops the Dock stays empty, and everything else should work.
 - **Sliders.** Brightness and volume are buttons; Pock opens a slider.
 - **Notification badges on Dock icons.** Only some Linux apps report them, so this would be
   partial at best.
-- **An automatic Escape key.** The 13- and 15-inch Touch Bar models have no physical Esc.
-  tiny-dfr adds one to the strip on those, but listello does not yet, and none of those models
-  has been tested. Until then, add a button that sends Esc in the settings window or the config
-  file (`keys = ["Esc"]`).
 - **Widgets by other people.** Pock can load third-party widgets; listello has no plugin system,
   and every widget is built in.
 - **The Dock on other desktops.** It needs KDE Plasma; GNOME, Sway, Hyprland and X11 get an

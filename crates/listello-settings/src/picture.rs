@@ -92,8 +92,7 @@ impl Painter {
     ) -> Picture {
         let mut config = config.clone();
         config.resolve_language(time_locale);
-        // An empty Fn layer means holding Fn changes nothing; the picture says so by being
-        // empty rather than by showing the strip again.
+        // An empty Fn layer has no editable widgets. Only the automatic Esc can appear.
         if layer == Layer::Fn && config.fn_widgets.is_empty() {
             config.widgets.clear();
         }
@@ -162,7 +161,8 @@ fn theme() -> Theme {
 fn panel_size() -> Option<Size> {
     for entry in fs::read_dir("/sys/class/drm").ok()?.flatten() {
         let dir = entry.path();
-        if fs::read_to_string(dir.join("status")).ok()?.trim() != "connected" {
+        // Card entries have no status file. Keep looking for the panel connector.
+        if !fs::read_to_string(dir.join("status")).is_ok_and(|s| s.trim() == "connected") {
             continue;
         }
         let Some(mode) = fs::read_to_string(dir.join("modes"))
