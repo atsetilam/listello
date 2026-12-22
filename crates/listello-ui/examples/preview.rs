@@ -1,11 +1,11 @@
-//! Draw the example layout as the panel would show it, into a PNG, with no panel attached.
+//! Draw the default layout as the panel would show it, into a PNG, with no panel attached.
 //!
 //! ```text
 //! cargo run -p listello-ui --example preview -- out.png [expanded] [fn] [controls] [charging]
 //!     [previews] [style=whole|fill|stretch] [picture=FILE.png]
 //! ```
 //!
-//! The strip is the one in `share/listello/config.example-dock.toml`, drawn at the real
+//! The strip is the one in `share/listello/config.toml`, drawn at the real
 //! panel's size and font size, with packaged icons from `share/listello/` and app icons from the
 //! machine's icon themes. The window list is made up: three pinned apps, two Chrome windows, a
 //! terminal and Telegram. `expanded` opens Chrome's window row; `fn` shows the Fn layer;
@@ -176,7 +176,7 @@ fn main() {
     let picture = args.iter().find_map(|a| a.strip_prefix("picture="));
 
     let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
-    let text = std::fs::read_to_string(root.join("share/listello/config.example-dock.toml"))
+    let text = std::fs::read_to_string(root.join("share/listello/config.toml"))
         .expect("the example layout is readable");
     let cfg = UiConfig::parse(&text).expect("the example layout parses");
     let now = chrono::DateTime::parse_from_rfc3339("2026-10-22T20:48:00+02:00").unwrap();

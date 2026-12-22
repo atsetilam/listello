@@ -8,8 +8,9 @@ then open "listello" from the application menu. The first time, it asks whether 
 listello every time you log in. Stopping it (in its window or from the tray icon) gives the
 Touch Bar back to the keys the Mac draws itself.
 
-Configuration: copy /usr/share/listello/config.toml to /etc/listello/config.toml and edit that
-copy. /usr/share/listello/config.example-dock.toml is a fuller example with a Dock.
+It starts with a ready-made layout: Dock, folders, controls, battery and clock, with F1-F12
+under Fn. Change it in the settings window. The Dock needs KDE Plasma; for a plain function row,
+copy /usr/share/listello/config.example-function-keys.toml to ~/.config/listello/config.toml.
 MSG
 }
 

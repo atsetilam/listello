@@ -203,7 +203,7 @@ Left to right, a typical macOS Pock strip:
 
 **Status 2026-10-22:** every widget above exists, is unit-tested and has a golden, and the
 packaged icons load in both the daemon and the simulator. The agent supplies battery, wifi
-and folder state; the layout is `share/listello/config.example-dock.toml`. Battery and wifi
+and folder state; the layout is `share/listello/config.toml`. Battery and wifi
 come from `/sys` and `/proc` rather than UPower and NetworkManager (RESEARCH §6 allows
 either for battery): no session bus, no new dependency, and the wifi symbol does not need the
 network name. Not yet seen on the panel by a person. Still open: the separator-2 fold (an

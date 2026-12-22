@@ -645,8 +645,8 @@ mod tests {
                 include_str!("../../../share/listello/config.toml"),
             ),
             (
-                "config.example-dock.toml",
-                include_str!("../../../share/listello/config.example-dock.toml"),
+                "config.example-function-keys.toml",
+                include_str!("../../../share/listello/config.example-function-keys.toml"),
             ),
         ] {
             let cfg = UiConfig::parse(text).unwrap_or_else(|e| panic!("{name}: {e}"));

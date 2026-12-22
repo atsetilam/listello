@@ -761,15 +761,12 @@ mod tests {
         UiConfig::parse(src.as_ref()).expect_err("config should be refused")
     }
 
-    /// The template installed to `/usr/share/listello` is the config the daemon falls back to
-    /// with no user file. If it does not parse, the daemon panics on first start.
-    /// The example layout shipped next to the template must stay a config that loads, and it
-    /// must use every widget kind M5 added.
+    /// The layout installed to `/usr/share/listello` is what the daemon falls back to with no
+    /// user file. If it does not parse, the daemon panics on first start. F1-F12 must stay
+    /// within reach under Fn (D6).
     #[test]
-    fn the_example_layout_parses_and_uses_every_m5_widget() {
-        let cfg = parse_ok(include_str!(
-            "../../../share/listello/config.example-dock.toml"
-        ));
+    fn the_default_layout_parses_and_keeps_the_function_keys_under_fn() {
+        let cfg = parse_ok(include_str!("../../../share/listello/config.toml"));
         let kinds: Vec<&str> = cfg
             .widgets
             .iter()
@@ -791,7 +788,6 @@ mod tests {
                 "separator",
                 "folders",
                 "control_center",
-                "network",
                 "battery",
                 "clock"
             ]
@@ -968,8 +964,10 @@ mod tests {
     }
 
     #[test]
-    fn shipped_template_parses() {
-        parse_ok(include_str!("../../../share/listello/config.toml"));
+    fn the_function_key_example_parses() {
+        parse_ok(include_str!(
+            "../../../share/listello/config.example-function-keys.toml"
+        ));
     }
 
     #[test]

@@ -14,8 +14,9 @@ Read [FROM-POCK.md](FROM-POCK.md).
 - A kernel that drives the Touch Bar: on a T2 Mac that is `linux-t2` (the `appletbdrm` and
   `hid-appletb-bl` drivers). If the Touch Bar shows the function row under tiny-dfr, the
   kernel side is fine.
-- KDE Plasma 6 on Wayland, for the Dock. Without it the strip still works — function keys,
-  media keys, clock — and the Dock stays empty. Other desktops are not supported yet.
+- KDE Plasma 6 on Wayland, for the Dock. Other desktops are not supported yet: the Dock stays
+  empty there, and everything else should work. For a plain function row instead, see
+  [Configure](#configure).
 
 ## Install
 
@@ -219,17 +220,32 @@ itself.
 
 ## Configure
 
-The settings window edits your own layout in `~/.config/listello/config.toml`. The machine-wide
-default can be overridden by copying it and editing the copy; listello reloads it when it
-changes:
+listello starts with a ready-made layout: a Dock with the file manager pinned, folders, a control
+centre, battery and clock, with F1–F12 while you hold Fn. All of it can be changed in the settings
+window, which saves your own layout in `~/.config/listello/config.toml`. To pin an app, open it,
+hold its icon on the Touch Bar and tap the pin.
+
+When an app has several windows, tapping it shows a live picture of each (KDE Plasma only). They
+are captured only while that row is open and never leave your computer. To turn them off, set
+`window_previews = "off"` under `[strip]`.
+
+To change the layout for every user of the machine, copy the default and edit the copy; listello
+reloads it when it changes:
 
 ```sh
 sudo mkdir -p /etc/listello
 sudo cp /usr/share/listello/config.toml /etc/listello/config.toml
 ```
 
-`/usr/share/listello/config.example-dock.toml` is a fuller layout with a Dock, folders,
-controls, wifi and battery. Icon names are the files in `/usr/share/listello/` with dashes
+`/usr/share/listello/config.example-function-keys.toml` is a plain row of function keys and a clock,
+with media keys under Fn, for desktops without the Dock. To use it:
+
+```sh
+mkdir -p ~/.config/listello
+cp /usr/share/listello/config.example-function-keys.toml ~/.config/listello/config.toml
+```
+
+Icon names are the files in `/usr/share/listello/` with dashes
 instead of underscores (`trash-full` is `trash_full.svg`).
 
 ## Going back

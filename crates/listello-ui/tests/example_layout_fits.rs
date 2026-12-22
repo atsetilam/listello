@@ -1,4 +1,4 @@
-//! The example layout, drawn at the real panel's font size with the fullest state each widget
+//! The default layout, drawn at the real panel's font size with the fullest state each widget
 //! can show: no text may be wider than the box it is drawn in, and nothing may stick out past
 //! the panel. Written after the battery's "%" was clipped twice by a change that was harmless
 //! on its own — a layout edit that breaks this fails here, not on someone's Touch Bar.
@@ -15,7 +15,7 @@ const PANEL: Size = Size::new(2008, 60);
 const FONT_SIZE: f64 = 23.0;
 
 #[test]
-fn every_text_in_the_example_layout_fits_its_box_and_the_panel() {
+fn every_text_in_the_default_layout_fits_its_box_and_the_panel() {
     // The daemon's face (`FONT_TEMPLATE`), from the file shipped with the tests: asking the
     // machine for "Inter" gets a wider substitute wherever it is not installed.
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fonts/Inter-Regular.ttf");
@@ -32,8 +32,8 @@ fn every_text_in_the_example_layout_fits_its_box_and_the_panel() {
         accent: Color::grey(0.8),
         corner_radius: 10.0,
     };
-    let text = include_str!("../../../share/listello/config.example-dock.toml");
-    let cfg = UiConfig::parse(text).expect("the example parses");
+    let text = include_str!("../../../share/listello/config.toml");
+    let cfg = UiConfig::parse(text).expect("the default parses");
     // A wide date: a three-letter day and month with wide letters, and two-digit numbers.
     let now = chrono::DateTime::parse_from_rfc3339("2026-09-30T20:48:00+02:00").unwrap();
 

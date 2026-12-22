@@ -1,7 +1,9 @@
 # Coming from tiny-dfr
 
-listello is built on tiny-dfr. The packaged config shows F1–F12 on the Touch Bar and
-media keys while you hold Fn. For media keys first, swap the two lists as shown below.
+listello is built on tiny-dfr. The default layout shows a Dock, folders, controls,
+battery and a clock, and F1–F12 while you hold Fn. For tiny-dfr's plain row of keys, with media
+keys under Fn, copy `/usr/share/listello/config.example-function-keys.toml` to
+`~/.config/listello/config.toml`.
 The package replaces tiny-dfr. See [INSTALL.md](INSTALL.md) for installation steps.
 
 What listello adds is a Dock, a battery, wifi, folders and a control centre, and a config

@@ -10,10 +10,10 @@ Apache-2.0 — see [`LICENSE.material`](../../LICENSE.material). Some are deriva
 material-icons with edits made by kekrby. They are retained here unchanged and carry no
 per-file headers; this note covers the directory.
 
-`config.toml` is the packaged default configuration. **Do not edit it to configure a machine** —
-copy it to `/etc/listello/config.toml` and edit that. Only the paths inside it have been
-changed from upstream's; its schema is still tiny-dfr's fixed row of buttons, and M1 replaces
-it with one that describes widgets and layout (D8).
+`config.toml` is the packaged default layout. **Do not edit it to configure a machine**: use the
+settings window, or copy it to `~/.config/listello/config.toml` or `/etc/listello/config.toml` and
+edit that. `config.example-function-keys.toml` is a plain function row, for desktops without the
+Dock. Both describe widgets and layout (D8).
 
 The icons for lock, folder, download, screenshot and trash (full and empty) were added for
 listello from the same Material Symbols set, outlined style, and are covered by the same licence. A config names an

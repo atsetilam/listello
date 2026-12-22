@@ -37,7 +37,7 @@ install:
 
 	install -d $(DESTDIR)/usr/share/listello
 	install -m644 share/listello/*.svg share/listello/config.toml \
-		share/listello/config.example-dock.toml $(DESTDIR)/usr/share/listello/
+		share/listello/config.example-function-keys.toml $(DESTDIR)/usr/share/listello/
 
 	install -Dm644 share/applications/org.listello.Agent.desktop \
 		$(DESTDIR)/usr/share/applications/org.listello.Agent.desktop

@@ -301,6 +301,17 @@ the start helper briefly restores configuration 1 before selecting 2 again. It a
 15 seconds for the devices to appear. If the panel is still incomplete, startup fails
 so systemd can restore the firmware keys and retry.
 
+**Third amendment 2026-12-22: the default layout is the Dock.** A fresh install used to show
+F1–F12 and a clock, so nothing of what listello is for was visible until the user built a layout.
+The packaged `config.toml` is now the reference layout: Dock (only the file manager pinned),
+folders, control centre, battery and clock, with F1–F12 under Fn (D6). It is still only a starting
+point: everything in it can be changed in the settings window, and nothing is hardcoded. The old
+default ships as `config.example-function-keys.toml`. Window previews are `"live"` in this layout,
+where D7 had them off; a layout that does not mention them still has none. A user with a layout of
+their own, or a machine with one in `/etc`, sees no change.
+
+*Known cost:* with the agent gone, the Dock is empty and the function keys are behind Fn (D11).
+
 ## D9. Repository and release
 
 - **Private until it runs on the reference machine**, then public.
