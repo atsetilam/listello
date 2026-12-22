@@ -23,6 +23,22 @@ Installation leaves starting listello at login up to each user. On Apple Silicon
 udev starts the renderer when it detects the Touch Bar, since the panel has no firmware
 fallback. Every route below ends at [Turn it on](#turn-it-on).
 
+### Debian 13 and Ubuntu 26.04 with apt
+
+listello has an [apt repository](https://atsetilam.github.io/listello-apt/) for these two releases,
+x86_64 only. Later versions then arrive with your system updates.
+
+```sh
+sudo wget -O /etc/apt/keyrings/listello.gpg https://atsetilam.github.io/listello-apt/listello.gpg
+. /etc/os-release
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/listello.gpg] https://atsetilam.github.io/listello-apt $VERSION_CODENAME main" | sudo tee /etc/apt/sources.list.d/listello.list
+sudo apt update
+sudo apt install listello
+```
+
+The signing key's fingerprint is `35A9 E718 C3CE AF5B 2AAA  6C0E B463 9B74 5F99 A0AF`. The packages
+install cleanly in fresh containers of both systems, but have not been tried on a real Touch Bar.
+
 ### Ready-made packages
 
 The [latest release](https://github.com/atsetilam/listello/releases/latest) has x86_64 packages

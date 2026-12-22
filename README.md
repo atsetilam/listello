@@ -91,7 +91,9 @@ tried on a real 13- or 15-inch model.**
 
 Each [release](https://github.com/atsetilam/listello/releases/latest) carries ready-made x86_64
 packages for Arch, Debian 13, Ubuntu 26.04 and Fedora 44:
-[how to install them](docs/INSTALL.md#ready-made-packages).
+[how to install them](docs/INSTALL.md#ready-made-packages). On Debian 13 and Ubuntu 26.04 the
+[apt repository](docs/INSTALL.md#debian-13-and-ubuntu-2604-with-apt) also brings later versions with
+your system updates.
 
 To build it yourself on Arch:
 
