@@ -78,7 +78,7 @@ tried on a real 13- or 15-inch model.**
   and every widget is built in.
 - **The Dock on other desktops.** It needs KDE Plasma; GNOME, Sway, Hyprland and X11 get an
   empty Dock.
-- **Packages for more systems.** Nothing yet in the AUR, nothing for NixOS, and no ARM `.deb`.
+- **Packages for more systems.** Nothing yet in the AUR and no ARM `.deb`.
 - **Testing on more Macs.** Only the MacBookPro16,1 has been tried.
 - **More languages.** English and Italian only.
 - **Per-app layouts**, different buttons depending on the app in front. Pock does not do this
@@ -91,6 +91,10 @@ On Arch:
 ```sh
 git clone https://github.com/atsetilam/listello && cd listello/packaging/arch && makepkg -si
 ```
+
+On **[NixOS](docs/INSTALL.md#nixos)**, the flake targets x86_64 and aarch64. The install
+guide covers `nix build`, the systemd units and the udev rules. NixOS has not been tried
+on a real Touch Bar.
 
 See **[docs/INSTALL.md](docs/INSTALL.md)** for how to build a `.deb` for Debian 13 or
 Ubuntu 26.04, build a Fedora 44 `.rpm`, install from source or start listello for the

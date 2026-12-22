@@ -97,6 +97,32 @@ the Qt and Kirigami modules the settings window uses.
 On a machine that is not Fedora, `packaging/fedora/docker.sh` does the same inside a Fedora
 container (it needs Docker, and takes the same `BUILDDIR` and `PKGDEST`).
 
+### NixOS
+
+The flake targets `x86_64-linux` and `aarch64-linux`. With flakes enabled, run
+`nix build` at the root of the checkout and look under `result/` for the package.
+Building alone leaves the systemd units and udev rules outside your system configuration.
+NixOS has not been tested on a Touch Bar.
+
+To install, disable tiny-dfr and add listello as an input to your system flake,
+for example `inputs.listello.url = "git+file:///absolute/path/to/listello";`. Bind
+`listello` in `outputs` and add this module to the `modules` list in `nixosSystem`:
+
+```nix
+({ pkgs, ... }:
+  let package = listello.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  in {
+    environment.systemPackages = [ package ];
+    systemd.packages = [ package ];
+    services.udev.packages = [ package ];
+    fonts.packages = [ pkgs.inter ];
+  })
+```
+
+The packaged layouts and icons live in `result/share/listello/` after a build.
+Use that directory in place of `/usr/share/listello/` in [Configure](#configure).
+To uninstall, remove the module and input and rebuild your system.
+
 ### From source, on any distribution
 
 You need Rust (1.92 or newer), a C++ compiler, clang, `pkg-config`, and the development files
@@ -125,7 +151,9 @@ sudo udevadm control --reload
 
 ## Turn it on
 
-The system side is one socket, which the administrator enables once:
+The system side is one socket, which the administrator enables once. On NixOS,
+add `systemd.sockets.listello-core.wantedBy = [ "sockets.target" ];` to the module
+above and apply the configuration with `sudo nixos-rebuild switch`. On other systems:
 
 ```sh
 sudo systemctl enable --now listello-core.socket
@@ -146,8 +174,8 @@ itself.
   its service is running. To restart both:
   `sudo systemctl stop listello-core; sudo systemctl start listello-core.socket`.
 - **The agent must be the installed one.** KDE only shows a program the list of open windows
-  if a desktop file names it, and that desktop file names `/usr/bin/listello-agent`. Running
-  the agent from a build directory shows an empty Dock.
+  if a desktop file names its executable. That is `/usr/bin/listello-agent` or, on NixOS,
+  the agent in the Nix store. Running the agent from a build directory shows an empty Dock.
 
 ## Configure
 
